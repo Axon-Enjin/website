@@ -40,6 +40,10 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
     const article = await getArticleBySlug(env, slug);
     if (article?.status === "published") return html(renderArticlePage(article, url.origin));
     if (article) return new Response("Not found", { status: 404 });
+    if (!slug.endsWith(".html")) {
+      const withExtension = await getArticleBySlug(env, `${slug}.html`);
+      if (withExtension?.status === "published") return redirect(url.origin, `/articles/${withExtension.slug}`);
+    }
   } catch (error) {
     console.error(error);
   }
