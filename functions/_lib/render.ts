@@ -144,6 +144,7 @@ ${options.preview ? '<meta name="robots" content="noindex">' : ""}
 <meta property="og:description" content="${escapeHtml(options.description)}">
 <meta property="og:url" content="${escapeHtml(options.canonical)}">
 <meta property="og:image" content="${escapeHtml(options.image)}">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/axon-mark.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/dm-sans.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="/assets/fonts/instrument-serif-italic.ttf" as="font" type="font/ttf" crossorigin>
@@ -202,9 +203,11 @@ function absolute(origin: string, path: string) {
   return new URL(path, origin).toString();
 }
 
-function heroImage(article: ArticleRecord) {
+function shareImage(article: ArticleRecord) {
   if (article.hero?.kind === "image") return `/media/${article.hero.mediaId}`;
   if (article.hero?.kind === "video" && article.hero.posterId) return `/media/${article.hero.posterId}`;
+  const firstImage = article.body.find((block) => block.type === "image" && block.mediaId);
+  if (firstImage?.type === "image") return `/media/${firstImage.mediaId}`;
   if (article.cardArt) return article.cardArt;
   return "/assets/og-axon-enjin-v1.jpg";
 }
@@ -242,7 +245,7 @@ export function renderArticlePage(article: ArticleRecord, origin: string, previe
     title,
     description,
     canonical: absolute(origin, path),
-    image: absolute(origin, heroImage(article)),
+    image: absolute(origin, shareImage(article)),
     body,
     preview,
   });

@@ -44,6 +44,35 @@ for (const article of seed) {
   assert.match(html, new RegExp(article.title));
   assert.doesNotMatch(html, /\$\d|₱|PHP\s*\d/i);
 }
+const shareBase = {
+  ...seed[0],
+  hero: null,
+  authorIds: [],
+  cardArt: "/assets/manifesto-network.png",
+  id: "share",
+  status: "published",
+  publishedAt: null,
+  createdAt: "",
+  updatedAt: "",
+  createdBy: null,
+  updatedBy: null,
+};
+const ogImage = (article) => render.renderArticlePage(article, "https://axonenjin.com").match(/og:image" content="([^"]+)"/)[1];
+assert.equal(ogImage(shareBase), "https://axonenjin.com/assets/manifesto-network.png");
+const photo = { id: "b1", type: "image", mediaId: "photo-1", alt: "x", caption: "", width: "wide" };
+assert.equal(ogImage({ ...shareBase, body: [...shareBase.body, photo] }), "https://axonenjin.com/media/photo-1");
+assert.equal(
+  ogImage({ ...shareBase, body: [photo], hero: { kind: "image", mediaId: "hero-1", alt: "x", caption: "" } }),
+  "https://axonenjin.com/media/hero-1",
+);
+const photo2 = { ...photo, id: "b2", mediaId: "photo-2" };
+assert.equal(ogImage({ ...shareBase, body: [photo, photo2] }), "https://axonenjin.com/media/photo-1");
+assert.equal(
+  ogImage({ ...shareBase, body: [photo], hero: { kind: "video", mediaId: "v-1", posterId: "poster-1", caption: "" } }),
+  "https://axonenjin.com/media/poster-1",
+);
+assert.equal(ogImage({ ...shareBase, cardArt: "" }), "https://axonenjin.com/assets/og-axon-enjin-v1.jpg");
+assert.match(render.renderArticlePage(shareBase, "https://axonenjin.com"), /twitter:card" content="summary_large_image"/);
 assert.match(render.renderArticleIndex([]), /The work/);
 console.log("PASS: article validation, rendering, embeds, and schema.");
 await vite.close();
