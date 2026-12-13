@@ -65,6 +65,13 @@ assert.equal(
   ogImage({ ...shareBase, body: [photo], hero: { kind: "image", mediaId: "hero-1", alt: "x", caption: "" } }),
   "https://axonenjin.com/media/hero-1",
 );
+const photo2 = { ...photo, id: "b2", mediaId: "photo-2" };
+assert.equal(ogImage({ ...shareBase, body: [photo, photo2] }), "https://axonenjin.com/media/photo-1");
+assert.equal(
+  ogImage({ ...shareBase, body: [photo], hero: { kind: "video", mediaId: "v-1", posterId: "poster-1", caption: "" } }),
+  "https://axonenjin.com/media/poster-1",
+);
+assert.equal(ogImage({ ...shareBase, cardArt: "" }), "https://axonenjin.com/assets/og-axon-enjin-v1.jpg");
 assert.match(render.renderArticlePage(shareBase, "https://axonenjin.com"), /twitter:card" content="summary_large_image"/);
 assert.match(render.renderArticleIndex([]), /The work/);
 console.log("PASS: article validation, rendering, embeds, and schema.");
