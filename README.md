@@ -23,7 +23,7 @@ For Cloudflare Pages, use build command **`npm run build`**, output directory **
 
 Founders publish articles at `/admin`. The public pages stay the current article design. Drafts, images, and video live in Cloudflare: D1 database `axon-articles` and R2 bucket `axon-media`. Pages Functions in `functions/` serve the admin API, `/articles/`, `/media/`, and the sitemap. Without those bindings, `/articles/` falls back to the static HTML and `/admin` returns an unavailable message.
 
-`wrangler.jsonc` intentionally does **not** declare D1 or R2. A placeholder database id makes the Cloudflare Pages Git deploy fail. Local `npm run pages:dev` creates temporary D1 and R2 bindings with `--d1=DB --r2=MEDIA`. Production bindings are added in the Cloudflare Pages project settings after the real resources exist.
+`wrangler.jsonc` declares the production D1 database `axon-articles` (`DB`) and R2 bucket `axon-media` (`MEDIA`). Cloudflare Pages treats this file as the source of truth, so bindings added only in the dashboard are dropped on the next deploy. Local `npm run pages:dev` keeps its own local D1 and R2 state.
 
 Local admin:
 
