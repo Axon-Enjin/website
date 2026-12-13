@@ -50,7 +50,6 @@ const origin = "https://axonenjin.com";
 const articles = [
   "axial.html",
   "full-cup.html",
-  "kpmg-academic-innovation.html",
   "kpmg.html",
   "ph100.html",
   "started.html",
