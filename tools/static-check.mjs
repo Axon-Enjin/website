@@ -82,10 +82,7 @@ assert.ok(
   "homepage Organization JSON-LD",
 );
 
-const articleIndex = readFileSync(
-  new URL("articles/index.html", root),
-  "utf8",
-);
+const articleIndex = readFileSync(new URL("articles/index.html", root), "utf8");
 assertCanonical(articleIndex, "articles index");
 
 for (const name of [...articles, "_template.html"]) {
