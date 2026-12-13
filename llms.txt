@@ -10,6 +10,15 @@ Ventures are secondary (Collaborate). Ventures get their own names; do not inven
 
 Public writing: https://axonenjin.com/articles/ — constraint, artifact, lesson. Hackathons are supporting detail, not the company headline.
 
+## Articles
+
+- [Why we started](https://axonenjin.com/articles/started.html): Why we stopped leaving hackathon projects behind and started Axon Enjin.
+- [Axial](https://axonenjin.com/articles/axial.html): 72 hours to Stellar Mainnet: building Axial for Philippine MSMEs.
+- [KPMG Academic Innovation Challenge](https://axonenjin.com/articles/kpmg.html): Building Archon and Mate for cross-departmental university support and academic planning.
+- [kpmg-academic-innovation.html](https://axonenjin.com/articles/kpmg-academic-innovation.html): Continue to the KPMG article.
+- [Full Cup Café](https://axonenjin.com/articles/full-cup.html): Shipping for our own campus: Full Cup Café and the PUPreneurship Philanthropic Institution Award.
+- [StellarPH PH100](https://axonenjin.com/articles/ph100.html): From PUP Sta. Mesa to the PH100: Carlos Jerico Dela Torre and Rhandie Sales Jr. named among the 100 brightest minds under 30.
+
 ## Canonical docs (company)
 
 - /docs/grounding/COMMERCIAL-MODEL-V2.md

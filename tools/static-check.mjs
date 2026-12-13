@@ -46,6 +46,90 @@ for (const path of [
 ]) {
   assert.ok(existsSync(new URL(path, root)), `Missing public route: ${path}`);
 }
+const origin = "https://axonenjin.com";
+const articles = [
+  "axial.html",
+  "full-cup.html",
+  "kpmg-academic-innovation.html",
+  "kpmg.html",
+  "ph100.html",
+  "started.html",
+];
+
+function jsonLd(pageHtml, label) {
+  const blocks = [
+    ...pageHtml.matchAll(
+      /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g,
+    ),
+  ];
+  assert.ok(blocks.length > 0, `JSON-LD missing on ${label}`);
+  return blocks.map((match) => JSON.parse(match[1]));
+}
+
+function assertCanonical(pageHtml, label) {
+  assert.match(
+    pageHtml,
+    /<link rel="canonical" href="https:\/\/axonenjin\.com\/[^"]*">/,
+    `canonical missing on ${label}`,
+  );
+}
+
+assertCanonical(html, "homepage");
+assert.ok(
+  jsonLd(html, "homepage").some(
+    (block) => block["@type"] === "Organization" && block.name === "Axon Enjin",
+  ),
+  "homepage Organization JSON-LD",
+);
+
+const articleIndex = readFileSync(
+  new URL("articles/index.html", root),
+  "utf8",
+);
+assertCanonical(articleIndex, "articles index");
+
+for (const name of [...articles, "_template.html"]) {
+  const page = readFileSync(new URL(`articles/${name}`, root), "utf8");
+  assertCanonical(page, name);
+  const articleLd = jsonLd(page, name).find(
+    (block) => block["@type"] === "Article",
+  );
+  assert.ok(articleLd, `Article JSON-LD missing on ${name}`);
+  for (const key of [
+    "headline",
+    "description",
+    "author",
+    "publisher",
+    "mainEntityOfPage",
+    "image",
+  ]) {
+    assert.ok(articleLd[key], `${name} JSON-LD missing ${key}`);
+  }
+  assert.equal(articleLd.author["@type"], "Organization");
+  assert.equal(articleLd.author.name, "Axon Enjin");
+  assert.equal(articleLd.publisher["@type"], "Organization");
+  assert.equal(articleLd.publisher.name, "Axon Enjin");
+}
+
+const feed = readFileSync(new URL("articles/feed.xml", root), "utf8");
+assert.match(feed, /<rss[^>]*version="2.0"/);
+for (const name of articles) {
+  assert.ok(
+    feed.includes(`<link>${origin}/articles/${name}</link>`),
+    `feed missing ${name}`,
+  );
+}
+
+const sitemap = readFileSync(new URL("sitemap.xml", root), "utf8");
+assert.ok(sitemap.includes(`<loc>${origin}/</loc>`));
+assert.ok(sitemap.includes(`<loc>${origin}/articles/</loc>`));
+for (const name of articles) {
+  assert.ok(
+    sitemap.includes(`<loc>${origin}/articles/${name}</loc>`),
+    `sitemap missing ${name}`,
+  );
+}
+
 console.log(
-  "PASS: pre-rendered page content, eight sections, compiled entry and preserved public routes.",
+  "PASS: pre-rendered page content, eight sections, compiled entry, preserved public routes, canonical URLs, JSON-LD, article feed, and sitemap.",
 );
