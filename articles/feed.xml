@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Axon Enjin articles</title>
+    <link>https://axonenjin.com/articles/</link>
+    <description>What we built, what we hit, what we learned. Constraint to artifact. Not a trophy wall.</description>
+    <language>en</language>
+    <item>
+      <title>Why We Started — Axon Enjin</title>
+      <link>https://axonenjin.com/articles/started.html</link>
+      <description>Why we stopped leaving hackathon projects behind and started Axon Enjin.</description>
+      <pubDate>Sun, 01 Feb 2026 00:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://axonenjin.com/articles/started.html</guid>
+    </item>
+    <item>
+      <title>Axial — Axon Enjin</title>
+      <link>https://axonenjin.com/articles/axial.html</link>
+      <description>72 hours to Stellar Mainnet: building Axial for Philippine MSMEs.</description>
+      <pubDate>Fri, 01 May 2026 00:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://axonenjin.com/articles/axial.html</guid>
+    </item>
+    <item>
+      <title>KPMG Academic Innovation Challenge — Axon Enjin</title>
+      <link>https://axonenjin.com/articles/kpmg.html</link>
+      <description>Building Archon and Mate for cross-departmental university support and academic planning.</description>
+      <pubDate>Mon, 01 Jun 2026 00:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://axonenjin.com/articles/kpmg.html</guid>
+    </item>
+    <item>
+      <title>Full Cup Café — Axon Enjin</title>
+      <link>https://axonenjin.com/articles/full-cup.html</link>
+      <description>Shipping for our own campus: Full Cup Café and the PUPreneurship Philanthropic Institution Award.</description>
+      <pubDate>Wed, 01 Jul 2026 00:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://axonenjin.com/articles/full-cup.html</guid>
+    </item>
+    <item>
+      <title>StellarPH PH100 — Axon Enjin</title>
+      <link>https://axonenjin.com/articles/ph100.html</link>
+      <description>From PUP Sta. Mesa to the PH100: Carlos Jerico Dela Torre and Rhandie Sales Jr. named among the 100 brightest minds under 30.</description>
+      <pubDate>Sun, 01 Nov 2026 00:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://axonenjin.com/articles/ph100.html</guid>
+    </item>
+  </channel>
+</rss>
