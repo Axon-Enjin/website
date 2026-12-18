@@ -304,7 +304,7 @@ function Editor({ articleId, founders, user, onBack }: { articleId: string | nul
           <label>Index summary<textarea value={article.dek} onChange={(event) => patch({ dek: event.target.value })} /></label>
           <label>Homepage card<textarea value={article.card} onChange={(event) => patch({ card: event.target.value })} /></label>
           <label>Proof line<input value={article.result} onChange={(event) => patch({ result: event.target.value })} /></label>
-          <label>Card image path<input value={article.cardArt} onChange={(event) => patch({ cardArt: event.target.value })} placeholder="/assets/hero-network.png" /></label>
+          <label>Card image path<input value={article.cardArt} onChange={(event) => patch({ cardArt: event.target.value })} placeholder="Blank uses the story image" /></label>
           <HeroField hero={article.hero} media={media} onChange={(hero) => patch({ hero })} onMedia={setMedia} />
           <label>SEO title<input value={article.seoTitle} onChange={(event) => patch({ seoTitle: event.target.value })} /></label>
           <label>SEO description<textarea value={article.seoDescription} onChange={(event) => patch({ seoDescription: event.target.value })} /></label>

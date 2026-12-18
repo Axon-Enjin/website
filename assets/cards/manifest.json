@@ -1,0 +1,26 @@
+{
+  "started": {
+    "source": "tools/card-sources/started.png"
+  },
+  "axial": {
+    "source": "tools/card-sources/axial.png"
+  },
+  "kpmg": {
+    "source": "tools/card-sources/kpmg.png"
+  },
+  "full-cup": {
+    "source": "assets/contact-network.png",
+    "focus": [
+      0.58,
+      0.16
+    ],
+    "zoom": 2.2
+  },
+  "ph100": {
+    "source": "assets/ph100-celebration.jpg",
+    "focus": [
+      0.5,
+      0.42
+    ]
+  }
+}

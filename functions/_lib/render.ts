@@ -1,3 +1,4 @@
+import { toHomeStoryFields } from "../../src/story-card-art";
 import type { ArticleRecord, Block, PublicStory } from "./types";
 import { safeHref } from "./validate";
 
@@ -279,20 +280,14 @@ ${rows}
   });
 }
 
-const DEFAULT_ART = [
-  "/assets/hero-network.png",
-  "/assets/manifesto-network.png",
-  "/assets/assembly-network.png",
-];
-
-export function toPublicStory(article: ArticleRecord, index: number): PublicStory {
+export function toPublicStory(article: ArticleRecord): PublicStory {
   return {
     title: article.listTitle || article.title,
     result: article.result,
     type: article.type,
     description: article.card || article.dek,
     href: `/articles/${article.slug}`,
-    art: article.cardArt || DEFAULT_ART[index % DEFAULT_ART.length],
+    ...toHomeStoryFields(article.slug, article.cardArt),
   };
 }
 

@@ -13,9 +13,12 @@
     "preview": "vite preview --host 127.0.0.1 --port 4174",
     "pages:dev": "wrangler pages dev dist --ip 127.0.0.1 --port 8788 --d1=DB --r2=MEDIA",
     "blog:check": "node tools/blog-check.mjs",
+    "cards:build": "node tools/build-story-cards.mjs",
+    "stories:check": "node tools/stories-check.mjs",
     "test:perf": "node tools/perf-smoke.mjs",
     "format": "prettier --write src vite.config.ts tsconfig.json package.json tools/prerender.mjs tools/static-check.mjs",
-    "format:check": "prettier --check src vite.config.ts tsconfig.json package.json tools/prerender.mjs tools/static-check.mjs"
+    "format:check": "prettier --check src vite.config.ts tsconfig.json package.json tools/prerender.mjs tools/static-check.mjs",
+    "images:build": "node tools/build-home-images.mjs && npm run cards:build"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -26,6 +29,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
     "prettier": "3.9.10",
+    "sharp": "^0.35.5",
     "typescript": "^7.0.2",
     "vite": "^8.3.5",
     "wrangler": "^4.158.0"

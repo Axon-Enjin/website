@@ -1,3 +1,4 @@
+import { homeImage } from "../home-images";
 export default function Company() {
   return (
     <>
@@ -15,14 +16,17 @@ export default function Company() {
             </h2>
             <figure className="working-photo">
               <img
-                src="/assets/working-session.png"
-                alt="Illustrative working session: anonymous hands sketching a connected workflow beside a laptop."
+                {...homeImage(
+                  "ph100-celebration.jpg",
+                  "(max-width: 760px) calc(100vw - 40px), min(50vw, 700px)",
+                )}
+                alt="Team members smiling and posing with PH100 signs."
                 width="1536"
                 height="1024"
                 loading="lazy"
                 decoding="async"
               />
-              <figcaption>Illustrative working-session detail</figcaption>
+              <figcaption>Axon Enjin at PH100 2026</figcaption>
             </figure>
           </div>
           <div className="company-copy">

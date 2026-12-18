@@ -1,10 +1,11 @@
+import { homeImage } from "../home-images";
 export default function Hero() {
   return (
     <>
       <section className="hero" id="home" aria-labelledby="hero-title">
         <img
           className="hero-art"
-          src="/assets/hero-network.png"
+          {...homeImage("hero-network.png", "(max-width: 760px) 960px, 100vw")}
           width="1672"
           height="941"
           alt=""

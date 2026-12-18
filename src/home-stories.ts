@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { toHomeStoryFields } from "./story-card-art";
 
 export type HomeStory = {
   title: string;
@@ -7,34 +8,43 @@ export type HomeStory = {
   description: string;
   href: string;
   art: string;
+  artSrcSet?: string;
+  artSizes?: string;
 };
 
-export const defaultStories: HomeStory[] = [
+const storyCopy = [
   {
+    slug: "started.html",
     title: "Why we started",
     result: "February 2026",
     type: "Think",
     description: "From hackathon weekends to a studio that keeps shipping.",
     href: "/articles/started.html",
-    art: "/assets/hero-network.png",
   },
   {
+    slug: "axial.html",
     title: "Axial",
     result: "2nd runner-up · Stellar",
     type: "Case",
     description: "Seventy-two hours to Mainnet for MSME working capital.",
     href: "/articles/axial.html",
-    art: "/assets/manifesto-network.png",
   },
   {
+    slug: "kpmg.html",
     title: "KPMG Academic Innovation Challenge",
     result: "1st place",
     type: "Build",
     description: "Archon and Mate under institutional constraints.",
     href: "/articles/kpmg.html",
-    art: "/assets/assembly-network.png",
   },
 ];
+
+export const defaultStories: HomeStory[] = storyCopy.map(
+  ({ slug, ...story }) => ({
+    ...story,
+    ...toHomeStoryFields(slug, ""),
+  }),
+);
 
 let pending: Promise<HomeStory[] | null> | null = null;
 

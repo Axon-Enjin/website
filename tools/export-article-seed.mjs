@@ -6,7 +6,7 @@ const meta = {
     dek: "Why we stopped leaving hackathon projects behind and founded Axon Enjin.",
     card: "From hackathon weekends to a studio that keeps shipping.",
     result: "February 2026",
-    cardArt: "/assets/hero-network.png",
+    cardArt: "/assets/cards/started.webp",
     publishedAt: "2026-02-01T00:00:00.000Z",
   },
   "axial.html": {
@@ -14,7 +14,7 @@ const meta = {
     dek: "Seventy-two hours to Stellar Mainnet for Philippine MSME working capital.",
     card: "Seventy-two hours to Mainnet for MSME working capital.",
     result: "2nd runner-up · Stellar",
-    cardArt: "/assets/manifesto-network.png",
+    cardArt: "/assets/cards/axial.webp",
     publishedAt: "2026-05-23T00:00:00.000Z",
   },
   "kpmg.html": {
@@ -22,7 +22,7 @@ const meta = {
     dek: "Archon and Mate for university support tickets and academic planning.",
     card: "Archon and Mate under institutional constraints.",
     result: "1st place",
-    cardArt: "/assets/assembly-network.png",
+    cardArt: "/assets/cards/kpmg.webp",
     publishedAt: "2026-06-30T00:00:00.000Z",
   },
   "full-cup.html": {
@@ -30,7 +30,7 @@ const meta = {
     dek: "A pro-bono campus site, and the PUPreneurship Philanthropic Institution Award.",
     card: "A pro-bono campus site, and the PUPreneurship Philanthropic Institution Award.",
     result: "July 2026",
-    cardArt: "/assets/hero-network.png",
+    cardArt: "/assets/cards/full-cup.webp",
     publishedAt: "2026-07-29T00:00:00.000Z",
   },
   "ph100.html": {
@@ -38,7 +38,7 @@ const meta = {
     dek: "From PUP Sta. Mesa to the 100 brightest minds under 30.",
     card: "From PUP Sta. Mesa to the 100 brightest minds under 30.",
     result: "November 2026",
-    cardArt: "/assets/manifesto-network.png",
+    cardArt: "/assets/cards/ph100.webp",
     publishedAt: "2026-11-07T00:00:00.000Z",
   },
 };
