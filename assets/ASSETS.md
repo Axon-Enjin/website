@@ -8,6 +8,8 @@
 - `fonts/dm-sans.ttf`: Google Fonts DM Sans variable, downloaded from `https://raw.githubusercontent.com/google/fonts/main/ofl/dmsans/DMSans%5Bopsz,wght%5D.ttf`; OFL license included.
 - `fonts/instrument-serif-italic.ttf`: Google Fonts Instrument Serif italic, downloaded from `https://fonts.gstatic.com/s/instrumentserif/v5/jizHRFtNs2ka5fXjeivQ4LroWlx-6zATiw.ttf`; OFL license included.
 - `working-session.png`: generated with the built-in `image_gen.imagegen` tool. Illustrative anonymous hands, not real team documentation. Copied from `C:/Users/User/AppData/Roaming/orca/codex-runtime-home/home/generated_images/01a16ed1-77c8-7201-9481-d697750eee60/exec-466d665e-3ce8-4237-bf08-5400908827b2.png`.
+- `cards/*.webp` uses supplied event photos from `tools/card-sources` for Why we started, Axial and KPMG, plus existing site artwork for Full Cup and the approved PH100 photo.
+- `home/*.webp` contains responsive versions of the originals in `home-images.json`. Run `npm run images:build` to regenerate both sets.
 
 Exact working-session prompt:
 

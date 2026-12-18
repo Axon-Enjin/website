@@ -1,3 +1,4 @@
+import { homeImage } from "../home-images";
 import RuntimeRegion from "./RuntimeRegion";
 
 export default function Manifesto() {
@@ -23,7 +24,10 @@ export default function Manifesto() {
           </div>
           <div className="manifesto-signal" aria-hidden="true">
             <img
-              src="/assets/manifesto-network.png"
+              {...homeImage(
+                "manifesto-network.png",
+                "(max-width: 760px) 1280px, 100vw",
+              )}
               width="1672"
               height="941"
               alt=""

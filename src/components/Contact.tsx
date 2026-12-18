@@ -1,3 +1,4 @@
+import { homeImage } from "../home-images";
 export default function Contact() {
   return (
     <section
@@ -8,7 +9,10 @@ export default function Contact() {
       <div className="contact-signal" aria-hidden="true">
         <img
           className="contact-art"
-          src="/assets/contact-network.png"
+          {...homeImage(
+            "contact-network.png",
+            "(max-width: 760px) 1280px, 100vw",
+          )}
           width="1672"
           height="941"
           alt=""

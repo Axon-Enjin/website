@@ -46,6 +46,18 @@ for (const path of [
 ]) {
   assert.ok(existsSync(new URL(path, root)), `Missing public route: ${path}`);
 }
+for (const [path] of html.matchAll(/assets\/home\/[a-z0-9-]+\.webp/g)) {
+  assert.ok(
+    existsSync(new URL(path, root)),
+    `Missing responsive image: ${path}`,
+  );
+}
+for (const card of ["started", "axial", "kpmg", "full-cup", "ph100"]) {
+  for (const suffix of ["", "-480", "-800", "-1200"]) {
+    const path = `assets/cards/${card}${suffix}.webp`;
+    assert.ok(existsSync(new URL(path, root)), `Missing public route: ${path}`);
+  }
+}
 const origin = "https://axonenjin.com";
 const articles = [
   "axial.html",

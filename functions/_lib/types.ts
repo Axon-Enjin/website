@@ -87,6 +87,8 @@ export type PublicStory = {
   description: string;
   href: string;
   art: string;
+  artSrcSet: string;
+  artSizes: string;
 };
 
 export type Founder = { email: string; name: string };

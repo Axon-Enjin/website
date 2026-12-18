@@ -1,3 +1,4 @@
+import { homeImage } from "../home-images";
 import { useHomeStories } from "../home-stories";
 
 function Arrow() {
@@ -119,7 +120,10 @@ export function BusinessModel() {
         </div>
         <div className="business-visual" aria-hidden="true">
           <img
-            src="/assets/business-signal.webp"
+            {...homeImage(
+              "business-signal.webp",
+              "(max-width: 760px) 112vw, min(100vw, 1280px)",
+            )}
             width="2048"
             height="682"
             alt=""
@@ -142,7 +146,10 @@ function ProjectSculpture() {
     <div className="project-sculpture-view" aria-hidden="true">
       <img
         className="project-artwork"
-        src="/assets/axlefield-sculpture.webp"
+        {...homeImage(
+          "axlefield-sculpture.webp",
+          "(max-width: 760px) calc(100vw - 40px), min(60vw, 800px)",
+        )}
         width="1536"
         height="1024"
         loading="lazy"
@@ -258,7 +265,9 @@ export function Articles() {
                 <div className="article-art">
                   <img
                     src={story.art}
-                    width="700"
+                    srcSet={story.artSrcSet || undefined}
+                    sizes={story.artSizes || undefined}
+                    width="720"
                     height="480"
                     loading="lazy"
                     decoding="async"
