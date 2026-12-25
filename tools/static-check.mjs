@@ -63,6 +63,10 @@ for (const card of ["started", "axial", "kpmg", "full-cup", "ph100"]) {
 assert.ok(!existsSync(new URL("docs", root)), "Design docs must not ship");
 const headers = readFileSync(new URL("_headers", root), "utf8");
 assert.match(headers, /script-src 'self' 'sha256-[^']+'/);
+assert.match(
+  headers,
+  /script-src [^;]*https:\/\/static\.cloudflareinsights\.com/,
+);
 assert.ok(!headers.includes("{{"), "The CSP placeholder must be replaced");
 assert.ok(!/ on[a-z]+="/.test(html), "The CSP blocks inline handlers");
 const origin = "https://axonenjin.com";
