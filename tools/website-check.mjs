@@ -72,6 +72,7 @@ try {
   const pausedFrames = await evaluate('window.__axonQA.frames'); await sleep(400);
   check('Motion toggle stops the animation scheduler', await evaluate(`document.body.classList.contains('motion-paused') && window.__axonQA.frames <= ${pausedFrames + 1}`));
   await screenshot('desktop-hero.png', '#home');
+  check('Smooth scrolling waits for a click and respects Motion off', await evaluate('(()=>{const smooth=()=>getComputedStyle(document.documentElement).scrollBehavior==="smooth";document.body.click();const off=smooth();document.querySelector("#motion-toggle").click();document.body.click();const on=smooth();document.querySelector("#motion-toggle").click();document.body.click();return !off&&on&&!smooth()})()'));
   check('All in-page links point to real targets', await evaluate('[...document.links].filter(a=>a.hash && a.origin===location.origin).every(a=>document.getElementById(a.hash.slice(1)))'));
   await screenshot('desktop-manifesto.png', '#purpose');
   check('Manifesto preserves all five authored lines', await evaluate('document.querySelectorAll(".manifesto-line").length === 5 && document.querySelector(".manifesto-line").textContent === "Technology should bring"'));
