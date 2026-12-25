@@ -1,8 +1,8 @@
 # Website Grounding Manifest
-# Mirrored to Axon-Enjin/website → docs/grounding/
+# See README.md for how this pack syncs with company-docs.
 
-pack_version: "1.0.0"
-exported: "2026-10-18"
+pack_version: "2.0.0"
+updated: "2026-12-25"
 authority: level-2
 source_repo: Axon-Enjin/company-docs
 consumer_repo: Axon-Enjin/website
@@ -10,15 +10,16 @@ consumer_path: docs/grounding/
 
 files:
   - WEBSITE-CONTRACT.md
-  - COMMERCIAL-MODEL-V2.md
+  - COMPANY.md
+  - ARTICLES.md
   - SITEMAP.md
   - BRAND-VOICE.md
-  - MODULE-CATALOG.md
   - GROUNDING-MANIFEST.yml
   - README.md
 
 authority_sources:
-  commercial_model: COMMERCIAL-MODEL-V2.md
+  company: COMPANY.md
+  articles: ARTICLES.md
   sitemap: SITEMAP.md
   voice: BRAND-VOICE.md
   contract: WEBSITE-CONTRACT.md

@@ -1,41 +1,37 @@
 # Living network
 
-The homepage implements the eight user-approved Living network images, with the subsequently selected geometric identity and discreet team revision. Mode: Persuade. Native scrolling remains available during a skippable first-visit hero intro (2.8 seconds desktop; 2 seconds mobile), which settles into the approved composition. Returning visits within the session, reduced motion and saved Motion off show the normal hero immediately.
+The current design of `axonenjin.com`. Mockups and earlier versions are archived in `docs/design-concepts/`; where they differ from this file, this file wins.
 
 ## Tokens
-- Background `#04060d`; surface `#0a1424`; primary `#2e6fff`; accessible button fill `#245bd7`; signal `#56c8ff`; text `#cfe3ff`; muted `#9bafca`; rules `#223247`; headings white.
-- Self-hosted DM Sans variable for text and bold natural-width wordmark; Instrument Serif italic for the opening and closing emphasis. Lettering approximates the approved concept; the original generated study is not an exact font master.
-- Container max 1440px; desktop outer space clamp 24–72px; section padding clamp 80–144px. Interface corners 12px; action controls pill; fields 8px.
+- Background `#04060d`; surface `#0a1424`; primary `#2e6fff`; button fill `#245bd7`, with `#1e65ff` in the header and hero; signal `#56c8ff`; text `#cfe3ff`; muted `#9bafca`; rules `#223247`; headings white.
+- Self-hosted WOFF2 fonts: DM Sans variable for text and the wordmark, Instrument Serif italic for emphasis.
+- Content is at most 80rem wide, with 20px side margins on phones. Buttons are pills.
 
-## Signature
-An axon bundle branches through the hero, with its fine fibre composition supplied by the extracted raster `assets/hero-network.png`; type and actions remain live HTML, and a canvas overlays travelling light pulses. In the next section, particles converge into an app frame through a once-on-entry timed morph (1.6 seconds desktop; .9 seconds mobile), within normal vertical document flow. The full-width `assets/assembly-network.png` background and particle canvas sit outside the product window and content-container clipping. Reduced motion or Motion off shows the completed interface immediately; focus or pointer interaction with the product completes the morph. The assembly has no bottom Signal → structure label or chapter timeline; the transition remains automatic. Geometry for the remaining three canvas signal scenes is precomputed; all four scenes use one shared animation scheduler. Small technical chapter labels and star markers are explicitly requested Forma-derived details. A restrained progress bar, word-by-word manifesto and separated technical planes support the narrative.
+## Identity
+Use the angular cobalt mark in `assets/axon-mark.svg` with DM Sans 800 uppercase AXON ENJIN. Do not bring back Anton, the JamjanNP fallback or the organic nerve logo. Nerve imagery belongs in the page artwork. Do not list people or job titles on the homepage.
 
-The first-visit intro in `src/runtime/hero-intro.js` uses temporary SVG trace paths to reveal the original raster in place, with staggered live header and copy. There is no camera movement; completion removes the SVG and restores the exact final hero composition. It runs once per session; `?intro=1` requests replay while respecting motion preferences. Skip, scrolling, keyboard navigation (including Tab and Escape), or focus interrupt it without cancelling the user's default action. Script or artwork failures and timeouts restore the normal hero. Its updates use the existing shared animation scheduler, with no additional requestAnimationFrame loop. React section components preserve the existing styling, and their effect lifecycle disposes the controller's listeners, observers, timers and animation frames on unmount.
+## Sections
+- **Hero:** a nerve bundle branches across the full screen. A short intro traces it (2.8 seconds on desktop, 2 on phones) on every load at the top of the page. Skip, scrolling or keyboard navigation ends it. Links to a section, Motion off and reduced motion bypass it. If anything fails, the normal hero shows.
+- **Purpose (manifesto):** pins to the screen while scrolling reveals its words and traces the artwork. Scrolling back reverses it. It has no motion of its own. Keep it to text and artwork: no labels, numbers or captions.
+- **Business model, Ventures, Articles:** quiet sections. Each story appears once on the homepage.
+- **Company:** leaves space below for the contact artwork, at least 80px clear.
+- **Contact:** nerve artwork reaches up into the company section, behind the content, and never blocks taps.
+- **Background:** faint lines and dots in the outer gutters only (`assets/surfaces.css`). Keep the center clear.
+- No section numbers or breadcrumbs anywhere.
 
-Iteration 02 restores the source compositions: the app is right-aligned with a labelled sidebar; the manifesto keeps five authored lines; all three offers share a text column; the Inventory window has internal shortcuts and an incoming signal; the contact heading uses three desktop lines. Assembly, manifesto and contact use cached canvas scenes under the same scheduler as the hero light overlay. Technical surfaces use lightweight SVG geometry. See `docs/design-concepts/living-network/iteration-02/AUDIT.md` and the comparison viewer before changing these relationships.
+## Motion
+- One shared scheduler in `src/runtime/site.js` drives the hero, manifesto and contact scenes. It sleeps when they are offscreen or the tab is hidden. Do not add another animation loop or library.
+- The hero sway uses a small WebGL pass (`src/runtime/hero-motion.js`). Without WebGL the still image shows.
+- The Motion button saves its setting. Motion off and reduced motion show every section complete and still, and turn off smooth scrolling.
+- Smooth scrolling starts only after a click. During page load it makes iPhone Safari overshoot linked sections.
 
-## Identity and discretion
+## Phones
+- The header, headline and buttons share the same 20px margin, and must fit at 320px.
+- The Motion button sits at the bottom of the hero and scrolls away. It must not float over text.
+- Main links and buttons are at least 44px tall. No text is under 12px.
 
-The manifesto's chapter label, section number, vertical side caption, and bottom caption were removed at the user's request. Preserve its clean text-and-nerve stage; do not restore those reference-image annotations.
+## Accessibility
+Content is readable without JavaScript. Every control works by keyboard with visible focus. Closing a dialog returns focus to where it was opened.
 
-The manifesto now follows `03-manifesto.png` as a full-width composition. `assets/manifesto-network.png` is an artwork-only image edit of that approved mock, with its text and UI removed; all page copy remains live. `assets/manifesto.css` owns this section's layout. Scrolling progressively lights its words, draws the underline, and offsets the decorative artwork by at most 12px. With JavaScript active, the manifesto uses a native sticky viewport and a three-viewport scroll runway. Only Technology is visible at entry. One shared scroll value progressively reveals the remaining words from blur to sharp focus, the left-to-right artwork mask, and a canvas signal tip. The completed composition holds for the last tenth of the runway before normal page flow resumes. The manifesto has no clock-driven motion: stopping scroll freezes its trace, and backward scroll retracts both words and fibres. The existing shared scheduler redraws it on scroll or resize only. Motion off and reduced motion reveal every word and the complete artwork, remove the sticky runway, and stop parallax. Without JavaScript, the full text remains readable in normal flow. Verification captures and the focused check report live in `docs/design-concepts/living-network/manifesto-rework/`.
-
-Use the angular cobalt A/junction mark reconstructed as a crisp two-path SVG, with DM Sans 800 uppercase AXON ENJIN. Never return to Anton, JamjanNP fallback, or the organic nerve logo alternative. Nerve imagery belongs in the page artwork. Do not list people or individual job titles.
-
-## Interaction and accessibility
-
-The hero's three nerve clusters now sway independently through `src/runtime/hero-motion.js`. A small WebGL shader deforms the selected raster around a steadier trunk with stronger motion toward the tips. Its offscreen GPU surface is copied into the existing hero canvas by the shared scheduler; it adds no RAF loop or external library. Upload the image once, cap render width at 1600px (850px on mobile/low-power), and dispose GPU resources on cleanup. Motion off and reduced motion show the original image without starting GPU rendering. Offscreen/hidden scenes sleep, and unavailable/lost WebGL falls back to the static artwork. `tools/hero-motion-check.mjs` checks actual branch-pixel deformation, stable text, mobile cropping, pause, offscreen sleep, reduced motion and unavailable GPU. Its captures and an interactive preview are in `docs/design-concepts/living-network/hero-motion/`.
-
-The contact section uses the approved `08-contact.png` composition with live fields and the selected geometric identity. Its artwork-only `assets/contact-network.png` is extracted from that reference without labels, forms, or footer UI. `assets/contact.css` owns the layout. The shared canvas engine caches the upper artwork at display resolution and deforms 48 strips with continuous edge interpolation around a stationary convergence point; mobile/low-power rendering uses 24 strips and six light pulses instead of twelve. Two travelling wave frequencies flex the bundle, staggered signal trails run toward a softly breathing convergence point, and an impulse continues along the outgoing line. No GIF, added animation library, independent scheduler, or per-frame path construction is used. Offscreen/hidden canvases sleep, and Motion off/reduced motion shows static artwork. Form delivery remains local preparation only. `tools/contact-check.mjs` verifies animation, pause, visibility, responsive widths and honest form behavior; captures are in `docs/design-concepts/living-network/contact-rework/`.
-Main content visible without JavaScript. One shared requestAnimationFrame; pause outside viewport and when document hidden. Motion toggle uses `.motion-paused` and persists preference. Reduced-motion readers see final states; controls and native scroll remain usable. All tabs work with click and keyboard, focus is visible, dialogue focus returns to its opener. Mobile removes long sticky sequences and uses direct layouts.
-
-## Content boundaries
-No invented metrics, clients, prices or delivered-form success. Mark sample screens and the generated working-session image as illustrative. Preserve quotations-only buying and Accounting safe scope. Keep Ventures late and secondary. The old standalone `/preview/` remains an archived concept rather than a second copy of this implementation.
-
-Section-number brand breadcrumbs are removed site-wide at the user's request. Do not add them back to any section.
-
-The contact nerve canopy extends upward into the company section, with masked vertical edges and a smaller mobile overlap. Company content and the contact form sit above the decorative artwork. Keep vertical overflow visible at the contact boundary, horizontal overflow clipped, and pointer events disabled on the canopy.
-
-The company section reserves additional responsive bottom space before the overlapping canopy: 240–360px on desktop and 180px on mobile, keeping at least 80px clear between company content and the artwork bounds.
-
-The user selected mock 1, Coordinate edges, from docs/design-concepts/living-network/texture-options/. Use faint straight construction lines and sparse dots in the outer gutters, with restrained blue lighting behind quieter sections. Keep the center clear: no full-page grid, orbital arcs, crossing signal paths, or grain. assets/surfaces.css and two small gutter SVGs implement this direction without animation.
+## Content
+No invented metrics, clients or prices. Label illustrative images. Ventures stays secondary.

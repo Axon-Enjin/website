@@ -1,54 +1,25 @@
-# Axon Enjin — Company page copy
+# Axon Enjin — Homepage copy
 
-**Governed by:** [`docs/grounding/COMMERCIAL-MODEL-V2.md`](docs/grounding/COMMERCIAL-MODEL-V2.md) · [`docs/grounding/WEBSITE-CONTRACT.md`](docs/grounding/WEBSITE-CONTRACT.md) · [`docs/grounding/SITEMAP.md`](docs/grounding/SITEMAP.md)
+This records the copy that is live on `axonenjin.com`. Rules: [`WEBSITE-CONTRACT.md`](docs/grounding/WEBSITE-CONTRACT.md), [`COMPANY.md`](docs/grounding/COMPANY.md), [`BRAND-VOICE.md`](docs/grounding/BRAND-VOICE.md). Sections and routes: [`SITEMAP.md`](docs/grounding/SITEMAP.md).
 
-This host **does not sell**. Grade 5–7. No currency amounts. No Operating Layer as a public title.
+This site **does not sell**. Plain words. No currency amounts.
 
----
+## Search and sharing
 
-## SEO
+- **Title:** Axon Enjin — The one who connects.
+- **Description:** We build and run software for businesses. Technical engineering, venture building, and products that connect people and their work.
+- **H1:** The one who connects.
 
-**Page title (≤60):** `Axon Enjin — The one who connects.`
+## Sections
 
-**Meta description (≤155):** `Axon Enjin — the one who connects. Operating company and studio in Metro Manila. We build software. We sometimes co-build startups.`
+| Section | Copy |
+| --- | --- |
+| Hero | The one who connects. We build and run software for businesses. We work like your in-house developers. |
+| Purpose | Technology should bring people together. We build the connections between people, tools, and the work they do. |
+| Business model | Build the systems. Grow what comes next. Technical engineering, venture building, and service agencies (marked **Planned**). |
+| Ventures | Axlefield. An Axon Enjin product. Tools that bring people, stock, and everyday work together. |
+| Articles | The work, written down. Three picked stories, each with its result line. |
+| Company | A small team. Close to the work. Four people in Metro Manila. Working directly with you. |
+| Contact | Let’s make the connection. Tell us what you’re working on, and where you need a hand. |
 
-**H1 (DOM):** `The one who connects.`
-
----
-
-## Hero / scroller
-
-1. **The firm** — We build software. We stay close. In-house developers, not a distant handoff.
-2. **The work** — One flagship. Named. Ours. Axlefield is an Axon Enjin product. No fake project grid.
-3. **How we work** — Like your in-house developers. Four people. Named.
-4. **The name** — AXON ENJIN. H1: The one who connects. CTA: Let's collaborate.
-
----
-
-## About
-
-Etymology once. Operating company first. Studio second. We do not fake accreditation. We do not take payments for clients. We do not list work we cannot name.
-
-## Projects
-
-One card: **Axlefield** — an Axon Enjin product. Visit site. Not a catalog.
-
-## Proof
-
-Five checkable lines after Projects. Competitions = speed under a clock, not years of delivery. Links to articles or public posts. No TEDx/MRSP here.
-
-## Articles
-
-`/articles` — Build / Think / Operate / Case. Seed: Why we started, Axial, KPMG, Full Cup Café, StellarPH PH100.
-
-## Team
-
-Jerico, Aidan, Gerald, Rhandie. Metro Manila.
-
-## Collaborate
-
-Cash floor. Equity rare. No free equity CTA. No named unvalidated ventures.
-
-## Contact
-
-Company or collaboration. No offer picker. No branch-count sales qualifier.
+The main call to action is **Let’s collaborate**, which leads to Contact.

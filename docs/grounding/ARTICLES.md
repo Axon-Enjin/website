@@ -3,7 +3,7 @@ title: Articles (company site)
 type: strategy
 status: active
 created: 2026-08-16
-updated: 2026-10-25
+updated: 2026-12-25
 review_cycle: 90-days
 source_of_truth: docs/grounding/ARTICLES.md
 ---
@@ -23,21 +23,23 @@ Public writing on `axonenjin.com/articles`. Not a product catalog.
 
 Shape every post: **constraint → decision → artifact → lesson**. Operators, not "we won."
 
-## Seed inventory
+## Published
 
-| Slug | Type | Fact (already public) |
+Founders publish from `/admin`, so the live list is at `/articles/`. These five came first:
+
+| Address | Type | Result line |
 | ----- | ----- | ----- |
-| `kpmg-academic-innovation` | Build | KPMG Philippines Academic Innovation Challenge — 1st, Agentic Systems |
-| `bpi-datawave-vesta` | Case | BPI DataWave 2025 — 1st, VESTA / Giro.AI track |
-| `axial` | Case | Axial — public at axial.axonenjin.com; Stellar PH 2nd runner-up |
+| `started.html` | Think | February 2026 |
+| `axial.html` | Case | 2nd runner-up · Stellar |
+| `kpmg.html` | Build | 1st place |
+| `full-cup.html` | Case | July 2026 |
+| `ph100.html` | Think | November 2026 |
 
-## Proof strip (home, max 5)
+## Homepage
 
-1. KPMG Academic Innovation Challenge — 1st → article
-2. Cursor Manila Hack Sprint — 1st → public post (no article yet)
-3. BPI DataWave 2025 — 1st → article
-4. Build on Stellar Philippines — 2nd runner-up → Axial article
-5. ASEAN AI Hackathon 2026 — Top 10 → public post (no article yet)
+Three articles, picked under **Homepage** in `/admin`. With no picks, the three newest are shown. Each card shows the article's proof line.
+
+These public results have no article yet, so the site does not mention them: BPI DataWave 2025 (1st), Cursor Manila Hack Sprint (1st) and ASEAN AI Hackathon 2026 (Top 10).
 
 ## Rules
 

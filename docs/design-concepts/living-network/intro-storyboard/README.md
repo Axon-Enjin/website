@@ -1,6 +1,6 @@
 # Intro storyboard: Follow the signal
 
-This sequence is now implemented on [the homepage](../../../../index.html?intro=1). The [replayable storyboard](index.html) remains the timing and composition study.
+This sequence is now implemented on [the homepage](../../../../index.html). The [replayable storyboard](index.html) remains the timing and composition study.
 
 ## Reference and interpretation
 

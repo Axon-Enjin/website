@@ -1,5 +1,7 @@
 # OG image mockups
 
+> **Archived.** A record of earlier design work, kept for reference. Current rules: [DESIGN.md](../../../DESIGN.md) and [docs/grounding](../../../docs/grounding/).
+
 Three standalone image concepts using the user-approved geometric identity, black/cobalt palette and nerve imagery. Generated with the image-generation tool from the selected identity board and hero-art references.
 
 1. **People, connected.** Mirrors the homepage's large sans/italic headline and branching nerve artwork.
