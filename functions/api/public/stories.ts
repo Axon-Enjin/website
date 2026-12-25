@@ -1,18 +1,19 @@
 import { bootstrap } from "../../_lib/bootstrap";
 import { homepageArticles } from "../../_lib/db";
-import { json } from "../../_lib/http";
+import { EDGE_CACHE, edgeCached, json } from "../../_lib/http";
 import { toPublicStory } from "../../_lib/render";
-import type { BoundEnv, Env } from "../../_lib/types";
+import type { BoundEnv, Context } from "../../_lib/types";
 
-export const onRequestGet = async (context: { request: Request; env: Env }) => {
+// null keeps the built-in stories. An empty list means nothing is published.
+export const onRequestGet = async (context: Context) => {
   try {
-    if (!context.env.DB) return json({ stories: [] });
-    const env = context.env as BoundEnv;
-    await bootstrap(env);
-    const articles = await homepageArticles(env);
-    return json({ stories: articles.map(toPublicStory) });
+    if (!(await bootstrap(context.env))) return json({ stories: null });
+    return await edgeCached(context, async () => {
+      const articles = await homepageArticles(context.env as BoundEnv);
+      return json({ stories: articles.map(toPublicStory) }, 200, { "cache-control": EDGE_CACHE });
+    });
   } catch (error) {
     console.error(error);
-    return json({ stories: [] });
+    return json({ stories: null });
   }
 };

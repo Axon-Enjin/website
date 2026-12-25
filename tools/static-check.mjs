@@ -12,8 +12,8 @@ const html = readFileSync(new URL("index.html", root), "utf8");
 assert.match(html, /<main id="main">/);
 assert.equal(
   (html.match(/<section /g) || []).length,
-  8,
-  "All eight sections must be pre-rendered",
+  7,
+  "All seven sections must be pre-rendered",
 );
 assert.ok(
   html.includes("The one") &&
@@ -42,7 +42,9 @@ for (const path of [
   "assets/assembly-network.png",
   "articles/index.html",
   "preview/index.html",
-  "docs/design-concepts/living-network/index.html",
+  "404.html",
+  "_headers",
+  "assets/embed.js",
 ]) {
   assert.ok(existsSync(new URL(path, root)), `Missing public route: ${path}`);
 }
@@ -58,6 +60,11 @@ for (const card of ["started", "axial", "kpmg", "full-cup", "ph100"]) {
     assert.ok(existsSync(new URL(path, root)), `Missing public route: ${path}`);
   }
 }
+assert.ok(!existsSync(new URL("docs", root)), "Design docs must not ship");
+const headers = readFileSync(new URL("_headers", root), "utf8");
+assert.match(headers, /script-src 'self' 'sha256-[^']+'/);
+assert.ok(!headers.includes("{{"), "The CSP placeholder must be replaced");
+assert.ok(!/ on[a-z]+="/.test(html), "The CSP blocks inline handlers");
 const origin = "https://axonenjin.com";
 const articles = [
   "axial.html",
@@ -139,5 +146,5 @@ for (const name of articles) {
 }
 
 console.log(
-  "PASS: pre-rendered page content, eight sections, compiled entry, preserved public routes, canonical URLs, JSON-LD, article feed, and sitemap.",
+  "PASS: pre-rendered page content, seven sections, compiled entry, preserved public routes, canonical URLs, JSON-LD, article feed, and sitemap.",
 );

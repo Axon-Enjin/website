@@ -50,7 +50,7 @@ try {
   }
   await call('Emulation.setDeviceMetricsOverride',{width:1672,height:1020,deviceScaleFactor:1,mobile:false});
   await evaluate('document.querySelector("#motion-toggle").click();document.querySelector("#contact").scrollIntoView({block:"start",behavior:"instant"})');await sleep(300);
-  await evaluate('scrollTo({top:document.querySelector("#modules").offsetTop+200,behavior:"instant"})');await sleep(300);
+  await evaluate('scrollTo({top:document.querySelector("#business-model").offsetTop,behavior:"instant"})');await sleep(300);
   const off=await canvas();await sleep(300);check('Offscreen contact canvas sleeps',off===await canvas());
   await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
   await evaluate('localStorage.removeItem("axon-motion")');await call('Page.reload');await sleep(1000);

@@ -1,5 +1,5 @@
 import { newId } from "./auth";
-import type { ArticleInput, ArticleRecord, ArticleStatus, Block, BoundEnv, Hero, MediaRecord } from "./types";
+import type { ArticleInput, ArticleRecord, ArticleStatus, Block, BoundEnv, D1Prepared, Hero, MediaRecord } from "./types";
 
 type ArticleRow = {
   id: string;
@@ -23,7 +23,14 @@ type ArticleRow = {
   updated_at: string;
   created_by: string | null;
   updated_by: string | null;
+  author_ids: string | null;
 };
+
+const ARTICLE_COLUMNS = `articles.*, (
+  SELECT json_group_array(user_id) FROM (
+    SELECT user_id FROM article_authors WHERE article_id = articles.id ORDER BY position
+  )
+) AS author_ids`;
 
 function parseJson<T>(value: string | null, fallback: T): T {
   if (!value) return fallback;
@@ -34,7 +41,7 @@ function parseJson<T>(value: string | null, fallback: T): T {
   }
 }
 
-export function toArticle(row: ArticleRow, authorIds: string[]): ArticleRecord {
+export function toArticle(row: ArticleRow): ArticleRecord {
   return {
     id: row.id,
     slug: row.slug,
@@ -52,7 +59,7 @@ export function toArticle(row: ArticleRow, authorIds: string[]): ArticleRecord {
     links: parseJson(row.links, []),
     seoTitle: row.seo_title,
     seoDescription: row.seo_description,
-    authorIds,
+    authorIds: parseJson<string[]>(row.author_ids, []),
     publishedAt: row.published_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -61,25 +68,14 @@ export function toArticle(row: ArticleRow, authorIds: string[]): ArticleRecord {
   };
 }
 
-async function authorIds(env: BoundEnv, articleId: string) {
-  const rows = await env.DB.prepare(
-    "SELECT user_id FROM article_authors WHERE article_id = ? ORDER BY position ASC",
-  )
-    .bind(articleId)
-    .all<{ user_id: string }>();
-  return (rows.results ?? []).map((row) => row.user_id);
-}
-
 export async function getArticle(env: BoundEnv, id: string) {
-  const row = await env.DB.prepare("SELECT * FROM articles WHERE id = ?").bind(id).first<ArticleRow>();
-  if (!row) return null;
-  return toArticle(row, await authorIds(env, id));
+  const row = await env.DB.prepare(`SELECT ${ARTICLE_COLUMNS} FROM articles WHERE id = ?`).bind(id).first<ArticleRow>();
+  return row ? toArticle(row) : null;
 }
 
 export async function getArticleBySlug(env: BoundEnv, slug: string) {
-  const row = await env.DB.prepare("SELECT * FROM articles WHERE slug = ?").bind(slug).first<ArticleRow>();
-  if (!row) return null;
-  return toArticle(row, await authorIds(env, row.id));
+  const row = await env.DB.prepare(`SELECT ${ARTICLE_COLUMNS} FROM articles WHERE slug = ?`).bind(slug).first<ArticleRow>();
+  return row ? toArticle(row) : null;
 }
 
 export async function listArticles(env: BoundEnv, filter: { status?: string; type?: string; q?: string }) {
@@ -100,67 +96,38 @@ export async function listArticles(env: BoundEnv, filter: { status?: string; typ
   }
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
   const rows = await env.DB.prepare(
-    `SELECT * FROM articles ${where} ORDER BY updated_at DESC`,
+    `SELECT ${ARTICLE_COLUMNS} FROM articles ${where} ORDER BY updated_at DESC`,
   )
     .bind(...values)
     .all<ArticleRow>();
-  const articles: ArticleRecord[] = [];
-  for (const row of rows.results ?? []) articles.push(toArticle(row, await authorIds(env, row.id)));
-  return articles;
+  return (rows.results ?? []).map(toArticle);
 }
 
 export async function listPublished(env: BoundEnv) {
   const rows = await env.DB.prepare(
-    "SELECT * FROM articles WHERE status = 'published' ORDER BY published_at DESC, updated_at DESC",
+    `SELECT ${ARTICLE_COLUMNS} FROM articles WHERE status = 'published' ORDER BY published_at DESC, updated_at DESC`,
   ).all<ArticleRow>();
-  const articles: ArticleRecord[] = [];
-  for (const row of rows.results ?? []) articles.push(toArticle(row, await authorIds(env, row.id)));
-  return articles;
+  return (rows.results ?? []).map(toArticle);
 }
 
-function snapshot(article: ArticleRecord) {
-  const { id: _id, createdAt: _created, updatedAt: _updated, createdBy: _by, updatedBy: _editor, ...input } = article;
-  return JSON.stringify(input);
-}
-
-async function writeAuthors(env: BoundEnv, articleId: string, ids: string[]) {
-  await env.DB.prepare("DELETE FROM article_authors WHERE article_id = ?").bind(articleId).run();
-  let position = 0;
-  for (const userId of ids) {
-    await env.DB.prepare(
-      "INSERT OR IGNORE INTO article_authors (article_id, user_id, position) VALUES (?, ?, ?)",
-    )
-      .bind(articleId, userId, position)
-      .run();
-    position += 1;
-  }
-}
-
-async function writeRevision(env: BoundEnv, article: ArticleRecord, editorId: string) {
-  await env.DB.prepare(
-    "INSERT INTO revisions (id, article_id, editor_id, snapshot, created_at) VALUES (?, ?, ?, ?, ?)",
-  )
-    .bind(newId(), article.id, editorId, snapshot(article), article.updatedAt)
-    .run();
-  const stale = await env.DB.prepare(
-    "SELECT id FROM revisions WHERE article_id = ? ORDER BY created_at DESC",
-  )
-    .bind(article.id)
-    .all<{ id: string }>();
-  const extra = (stale.results ?? []).slice(30);
-  for (const row of extra) await env.DB.prepare("DELETE FROM revisions WHERE id = ?").bind(row.id).run();
+function trimRevisions(env: BoundEnv, articleId: string) {
+  return env.DB.prepare(
+    `DELETE FROM revisions WHERE article_id = ?1 AND id NOT IN (
+      SELECT id FROM revisions WHERE article_id = ?1 ORDER BY created_at DESC LIMIT 30
+    )`,
+  ).bind(articleId);
 }
 
 export async function insertArticle(env: BoundEnv, input: ArticleInput, editorId: string) {
   const now = new Date().toISOString();
   const id = newId();
-  await env.DB.prepare(
-    `INSERT INTO articles (
-      id, slug, title, list_title, dek, card, result, card_art, type, status, byline,
-      body, hero, links, seo_title, seo_description, published_at, created_at, updated_at, created_by, updated_by
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)`,
-  )
-    .bind(
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO articles (
+        id, slug, title, list_title, dek, card, result, card_art, type, status, byline,
+        body, hero, links, seo_title, seo_description, published_at, created_at, updated_at, created_by, updated_by
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)`,
+    ).bind(
       id,
       input.slug,
       input.title,
@@ -180,29 +147,37 @@ export async function insertArticle(env: BoundEnv, input: ArticleInput, editorId
       now,
       editorId,
       editorId,
-    )
-    .run();
-  await writeAuthors(env, id, input.authorIds);
-  const article = await getArticle(env, id);
-  if (article) await writeRevision(env, article, editorId);
-  return article;
+    ),
+    ...input.authorIds.map((userId, position) =>
+      env.DB.prepare(
+        "INSERT OR IGNORE INTO article_authors (article_id, user_id, position) VALUES (?, ?, ?)",
+      ).bind(id, userId, position),
+    ),
+    env.DB.prepare(
+      "INSERT INTO revisions (id, article_id, editor_id, snapshot, created_at) VALUES (?, ?, ?, ?, ?)",
+    ).bind(newId(), id, editorId, JSON.stringify(input), now),
+  ]);
+  return getArticle(env, id);
 }
 
+/** Returns null, without writing, when someone else saved after `current` was read. */
 export async function updateArticle(env: BoundEnv, current: ArticleRecord, input: ArticleInput, editorId: string) {
   const now = new Date().toISOString();
-  if (current.status === "published" && current.slug !== input.slug) {
-    await env.DB.prepare(
-      "INSERT OR REPLACE INTO redirects (from_path, to_path) VALUES (?, ?)",
-    )
-      .bind(`/articles/${current.slug}`, `/articles/${input.slug}`)
-      .run();
-  }
-  await env.DB.prepare(
-    `UPDATE articles SET slug = ?, title = ?, list_title = ?, dek = ?, card = ?, result = ?, card_art = ?,
-      type = ?, byline = ?, body = ?, hero = ?, links = ?, seo_title = ?, seo_description = ?, updated_at = ?, updated_by = ?
-     WHERE id = ?`,
-  )
-    .bind(
+  const revisionId = newId();
+  const oldPath = `/articles/${current.slug}`;
+  const newPath = `/articles/${input.slug}`;
+  // The revision only lands if the article is unchanged; every later write depends on it.
+  const saved = "EXISTS (SELECT 1 FROM revisions WHERE id = ?)";
+  const statements: D1Prepared[] = [
+    env.DB.prepare(
+      `INSERT INTO revisions (id, article_id, editor_id, snapshot, created_at)
+       SELECT ?, id, ?, ?, ? FROM articles WHERE id = ? AND updated_at = ?`,
+    ).bind(revisionId, editorId, JSON.stringify(input), now, current.id, current.updatedAt),
+    env.DB.prepare(
+      `UPDATE articles SET slug = ?, title = ?, list_title = ?, dek = ?, card = ?, result = ?, card_art = ?,
+        type = ?, byline = ?, body = ?, hero = ?, links = ?, seo_title = ?, seo_description = ?, updated_at = ?, updated_by = ?
+       WHERE id = ? AND ${saved}`,
+    ).bind(
       input.slug,
       input.title,
       input.listTitle,
@@ -220,26 +195,58 @@ export async function updateArticle(env: BoundEnv, current: ArticleRecord, input
       now,
       editorId,
       current.id,
-    )
-    .run();
-  await writeAuthors(env, current.id, input.authorIds);
-  const article = await getArticle(env, current.id);
-  if (article) await writeRevision(env, article, editorId);
-  return article;
+      revisionId,
+    ),
+    env.DB.prepare(`DELETE FROM article_authors WHERE article_id = ? AND ${saved}`).bind(current.id, revisionId),
+    ...input.authorIds.map((userId, position) =>
+      env.DB.prepare(
+        `INSERT OR IGNORE INTO article_authors (article_id, user_id, position) SELECT ?, ?, ? WHERE ${saved}`,
+      ).bind(current.id, userId, position, revisionId),
+    ),
+    trimRevisions(env, current.id),
+  ];
+  if (oldPath !== newPath) {
+    statements.push(
+      env.DB.prepare(`UPDATE redirects SET to_path = ? WHERE to_path = ? AND ${saved}`).bind(newPath, oldPath, revisionId),
+      env.DB.prepare(`DELETE FROM redirects WHERE from_path = ? AND ${saved}`).bind(newPath, revisionId),
+    );
+    if (current.status === "published") {
+      statements.push(
+        env.DB.prepare(`INSERT OR REPLACE INTO redirects (from_path, to_path) SELECT ?, ? WHERE ${saved}`).bind(
+          oldPath,
+          newPath,
+          revisionId,
+        ),
+      );
+    }
+  }
+  await env.DB.batch(statements);
+  const written = await env.DB.prepare("SELECT 1 AS ok FROM revisions WHERE id = ?").bind(revisionId).first<{ ok: number }>();
+  return written ? getArticle(env, current.id) : null;
 }
 
 export async function setStatus(env: BoundEnv, article: ArticleRecord, status: ArticleStatus, editorId: string) {
   const now = new Date().toISOString();
   const publishedAt = status === "published" ? article.publishedAt || now : article.publishedAt;
-  await env.DB.prepare(
-    "UPDATE articles SET status = ?, published_at = ?, updated_at = ?, updated_by = ? WHERE id = ?",
-  )
-    .bind(status, publishedAt, now, editorId, article.id)
-    .run();
+  const statements = [
+    env.DB.prepare(
+      "UPDATE articles SET status = ?, published_at = ?, updated_at = ?, updated_by = ? WHERE id = ?",
+    ).bind(status, publishedAt, now, editorId, article.id),
+  ];
   if (status !== "published") {
-    await env.DB.prepare("DELETE FROM homepage_picks WHERE article_id = ?").bind(article.id).run();
+    statements.push(env.DB.prepare("DELETE FROM homepage_picks WHERE article_id = ?").bind(article.id));
   }
+  await env.DB.batch(statements);
   return getArticle(env, article.id);
+}
+
+export async function deleteArticle(env: BoundEnv, id: string) {
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM article_authors WHERE article_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM revisions WHERE article_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM homepage_picks WHERE article_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM articles WHERE id = ?").bind(id),
+  ]);
 }
 
 export async function listRevisions(env: BoundEnv, articleId: string) {
@@ -257,17 +264,11 @@ export async function listRevisions(env: BoundEnv, articleId: string) {
   }));
 }
 
-export async function restoreRevision(env: BoundEnv, articleId: string, revisionId: string, editorId: string) {
-  const row = await env.DB.prepare(
-    "SELECT snapshot FROM revisions WHERE id = ? AND article_id = ?",
-  )
+export async function getRevision(env: BoundEnv, articleId: string, revisionId: string) {
+  const row = await env.DB.prepare("SELECT snapshot FROM revisions WHERE id = ? AND article_id = ?")
     .bind(revisionId, articleId)
     .first<{ snapshot: string }>();
-  if (!row) return null;
-  const input = JSON.parse(row.snapshot) as ArticleInput;
-  const current = await getArticle(env, articleId);
-  if (!current) return null;
-  return updateArticle(env, current, input, editorId);
+  return row ? parseJson<unknown>(row.snapshot, null) : null;
 }
 
 export async function listMedia(env: BoundEnv) {
@@ -300,23 +301,25 @@ export async function listMedia(env: BoundEnv) {
 }
 
 export async function mediaInUse(env: BoundEnv, mediaId: string) {
-  const rows = await env.DB.prepare("SELECT body, hero FROM articles").all<{ body: string; hero: string | null }>();
-  return (rows.results ?? []).some((row) => `${row.body} ${row.hero ?? ""}`.includes(mediaId));
+  const rows = await env.DB.prepare("SELECT body, hero, card_art FROM articles").all<{
+    body: string;
+    hero: string | null;
+    card_art: string;
+  }>();
+  return (rows.results ?? []).some((row) => `${row.body} ${row.hero ?? ""} ${row.card_art}`.includes(mediaId));
 }
 
-export async function homepageArticles(env: BoundEnv) {
+export async function homepagePicks(env: BoundEnv) {
   const picks = await env.DB.prepare(
-    `SELECT articles.* FROM homepage_picks
+    `SELECT ${ARTICLE_COLUMNS} FROM homepage_picks
      JOIN articles ON articles.id = homepage_picks.article_id
      WHERE articles.status = 'published'
      ORDER BY homepage_picks.position ASC`,
   ).all<ArticleRow>();
-  const picked = picks.results ?? [];
-  if (picked.length) {
-    const articles: ArticleRecord[] = [];
-    for (const row of picked) articles.push(toArticle(row, await authorIds(env, row.id)));
-    return articles;
-  }
-  const published = await listPublished(env);
-  return published.slice(0, 3);
+  return (picks.results ?? []).map(toArticle);
+}
+
+export async function homepageArticles(env: BoundEnv) {
+  const picked = await homepagePicks(env);
+  return picked.length ? picked : (await listPublished(env)).slice(0, 3);
 }

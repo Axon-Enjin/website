@@ -187,54 +187,12 @@ export function Ventures() {
               stock and everyday operations. Product scope and availability are
               discussed directly with the team.
             </p>
-            <a className="text-link" href="#contact" data-inquiry="Axlefield">
+            <a className="text-link" href="#contact">
               Ask about Axlefield <Arrow />
             </a>
           </details>
         </div>
         <ProjectSculpture />
-      </div>
-    </section>
-  );
-}
-
-export function Proof() {
-  const stories = useHomeStories();
-  return (
-    <section
-      className="presence-section proof-section"
-      id="proof"
-      aria-labelledby="proof-title"
-    >
-      <div className="wrap">
-        <div className="presence-heading">
-          <h2 id="proof-title">
-            Work you
-            <br />
-            <em>can look into.</em>
-          </h2>
-          <p>
-            Public builds. Clear decisions.
-            <br />
-            Lessons we can share.
-          </p>
-        </div>
-        <div className="proof-list">
-          {stories.map((story) => (
-            <article key={story.href}>
-              <span className="proof-node" aria-hidden="true" />
-              <h3>{story.title}</h3>
-              <p>{story.result}</p>
-              <a className="text-link" href={story.href}>
-                {story.type === "Build" ? "Read the build" : "Read the story"}{" "}
-                <Arrow />
-              </a>
-            </article>
-          ))}
-        </div>
-        <a className="text-link proof-more" href="/articles/">
-          More from the work <Arrow />
-        </a>
       </div>
     </section>
   );
@@ -248,6 +206,7 @@ export function Articles() {
       id="articles"
       aria-labelledby="articles-title"
     >
+      <span id="proof" className="anchor-target" />
       <div className="wrap">
         <div className="presence-heading">
           <h2 id="articles-title">
@@ -276,6 +235,9 @@ export function Articles() {
                 </div>
                 <span className="article-type">{story.type}</span>
                 <h3>{story.title}</h3>
+                {story.result && (
+                  <p className="article-result">{story.result}</p>
+                )}
                 <p>{story.description}</p>
               </a>
             </article>

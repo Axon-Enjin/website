@@ -1,24 +1,25 @@
-import { newId, verifyPassword } from "../../_lib/auth";
+import { hashPassword, newId, verifyPassword } from "../../_lib/auth";
 import { bootstrap } from "../../_lib/bootstrap";
 import {
+  deleteArticle,
   getArticle,
   getArticleBySlug,
-  homepageArticles,
+  getRevision,
+  homepagePicks,
   insertArticle,
   listArticles,
   listMedia,
   listPublished,
   listRevisions,
   mediaInUse,
-  restoreRevision,
   setStatus,
   updateArticle,
 } from "../../_lib/db";
 import { articleInput } from "../../_lib/input";
-import { clearSessionCookie, csrfOk, json, readCookie, requireUser, sessionCookie } from "../../_lib/http";
+import { clearSessionCookie, csrfOk, html, json, readCookie, requireUser, sessionCookie } from "../../_lib/http";
 import { IMAGE_LIMIT, VIDEO_LIMIT, readHead, sniff } from "../../_lib/media";
 import { renderArticlePage } from "../../_lib/render";
-import type { BoundEnv, Env } from "../../_lib/types";
+import type { ArticleRecord, ArticleStatus, BoundEnv, Env } from "../../_lib/types";
 import { containsCurrency, validateArticle } from "../../_lib/validate";
 
 type Context = { request: Request; env: Env };
@@ -45,29 +46,98 @@ async function knownAuthors(env: BoundEnv, ids: string[]) {
   return ids.filter((id) => allowed.has(id));
 }
 
-async function login(request: Request, env: BoundEnv) {
-  const body = (await request.json().catch(() => null)) as { email?: string; password?: string } | null;
-  const email = (body?.email ?? "").trim().toLowerCase();
-  const password = body?.password ?? "";
+function attemptBuckets(request: Request, email: string) {
   const ip = request.headers.get("cf-connecting-ip") ?? "local";
-  const bucket = `${email}|${ip}`;
-  const since = Date.now() - 15 * 60 * 1000;
+  return [
+    { bucket: `${email}|${ip}`, limit: 8 },
+    { bucket: `ip|${ip}`, limit: 30 },
+    { bucket: `email|${email}`, limit: 100 },
+  ];
+}
+
+/** Counts this attempt before the password is checked, so parallel guesses cannot slip past. */
+async function tooManyAttempts(request: Request, env: BoundEnv, email: string) {
+  const now = Date.now();
+  const since = now - 15 * 60 * 1000;
+  const buckets = attemptBuckets(request, email);
   await env.DB.prepare("DELETE FROM login_attempts WHERE attempted_at < ?").bind(since).run();
-  const attempts = await env.DB.prepare(
-    "SELECT COUNT(*) AS count FROM login_attempts WHERE bucket = ? AND attempted_at >= ?",
-  )
-    .bind(bucket, since)
-    .first<{ count: number }>();
-  if ((attempts?.count ?? 0) >= 8) {
-    return json({ error: "Too many sign-in attempts. Wait a few minutes and try again." }, 429);
+  for (const { bucket, limit } of buckets) {
+    const row = await env.DB.prepare("SELECT COUNT(*) AS count FROM login_attempts WHERE bucket = ?")
+      .bind(bucket)
+      .first<{ count: number }>();
+    if ((row?.count ?? 0) >= limit) return true;
   }
+  await env.DB.batch(
+    buckets.map(({ bucket }) =>
+      env.DB.prepare("INSERT INTO login_attempts (bucket, attempted_at) VALUES (?, ?)").bind(bucket, now),
+    ),
+  );
+  return false;
+}
+
+async function clearAttempts(request: Request, env: BoundEnv, email: string) {
+  await env.DB.batch(
+    attemptBuckets(request, email).map(({ bucket }) =>
+      env.DB.prepare("DELETE FROM login_attempts WHERE bucket = ?").bind(bucket),
+    ),
+  );
+}
+
+function tooMany() {
+  return json({ error: "Too many attempts. Wait a few minutes and try again." }, 429);
+}
+
+async function changePassword(request: Request, env: BoundEnv, user: { id: string; email: string }) {
+  const body = (await request.json().catch(() => null)) as { current?: unknown; next?: unknown } | null;
+  const current = typeof body?.current === "string" ? body.current : "";
+  const next = typeof body?.next === "string" ? body.next : "";
+  if (next.length < 12 || next.length > 200) return json({ error: "Use a new password of 12 to 200 characters." }, 422);
+  if (next === current) return json({ error: "Choose a password you are not using now." }, 422);
+  if (await tooManyAttempts(request, env, user.email)) return tooMany();
+  const row = await env.DB.prepare("SELECT password_hash FROM users WHERE id = ?")
+    .bind(user.id)
+    .first<{ password_hash: string }>();
+  if (!(await verifyPassword(current, row?.password_hash))) return json({ error: "The current password is wrong." }, 403);
+  await env.DB.batch([
+    env.DB.prepare("UPDATE users SET password_hash = ? WHERE id = ?").bind(await hashPassword(next), user.id),
+    env.DB.prepare("DELETE FROM sessions WHERE user_id = ? AND id <> ?").bind(user.id, readCookie(request, "axon_session")),
+  ]);
+  await clearAttempts(request, env, user.email);
+  return json({ ok: true });
+}
+
+/** The one path for changing an existing article, whether edited or restored. */
+async function saveArticle(env: BoundEnv, current: ArticleRecord, data: unknown, editorId: string) {
+  const input = articleInput(data);
+  input.authorIds = await knownAuthors(env, input.authorIds);
+  const errors = validateArticle(input, current.status === "published" ? "publish" : "save");
+  if (errors.length) return json({ error: errors[0], errors }, 422);
+  const clash = await getArticleBySlug(env, input.slug);
+  if (clash && clash.id !== current.id) return json({ error: "That URL is already used." }, 409);
+  const article = await updateArticle(env, current, input, editorId);
+  return article ? json({ article }) : changedElsewhere();
+}
+
+function changedElsewhere() {
+  return json(
+    { error: "Someone else saved this article after you opened it. Copy your changes, then reopen it." },
+    409,
+  );
+}
+
+async function login(request: Request, env: BoundEnv) {
+  const body = (await request.json().catch(() => null)) as { email?: unknown; password?: unknown } | null;
+  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+  const password = typeof body?.password === "string" ? body.password : "";
+  if (await tooManyAttempts(request, env, email)) return tooMany();
   const user = await env.DB.prepare("SELECT id, email, name, password_hash FROM users WHERE email = ?")
     .bind(email)
     .first<{ id: string; email: string; name: string; password_hash: string }>();
-  if (!user || !(await verifyPassword(password, user.password_hash))) {
-    await env.DB.prepare("INSERT INTO login_attempts (bucket, attempted_at) VALUES (?, ?)").bind(bucket, Date.now()).run();
+  if (!(await verifyPassword(password, user?.password_hash)) || !user) {
     return json({ error: "Those sign-in details do not match." }, 401);
   }
+  await clearAttempts(request, env, email);
+  await env.DB.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(Date.now()).run();
   const id = newId();
   const csrf = newId();
   const now = new Date().toISOString();
@@ -189,6 +259,8 @@ async function route(request: Request, env: BoundEnv) {
     return json({ user: { id: user.id, email: user.email, name: user.name }, csrf: user.csrf, founders: await founders(env) });
   }
 
+  if (path === "/api/admin/password" && method === "POST") return changePassword(request, env, user);
+
   if (path === "/api/admin/articles" && method === "GET") {
     const articles = await listArticles(env, {
       status: url.searchParams.get("status") ?? "",
@@ -216,23 +288,15 @@ async function route(request: Request, env: BoundEnv) {
   if (articleMatch && method === "PUT") {
     const current = await getArticle(env, decodeURIComponent(articleMatch[1]));
     if (!current) return json({ error: "Article not found." }, 404);
-    const input = articleInput(await request.json().catch(() => null));
-    input.authorIds = await knownAuthors(env, input.authorIds);
-    const errors = validateArticle(input, current.status === "published" ? "publish" : "save");
-    if (errors.length) return json({ error: errors[0], errors }, 422);
-    const clash = await getArticleBySlug(env, input.slug);
-    if (clash && clash.id !== current.id) return json({ error: "That URL is already used." }, 409);
-    const article = await updateArticle(env, current, input, user.id);
-    return json({ article });
+    const data = (await request.json().catch(() => null)) as { updatedAt?: unknown } | null;
+    if (data?.updatedAt !== current.updatedAt) return changedElsewhere();
+    return saveArticle(env, current, data, user.id);
   }
   if (articleMatch && method === "DELETE") {
     const current = await getArticle(env, decodeURIComponent(articleMatch[1]));
     if (!current) return json({ error: "Article not found." }, 404);
     if (current.status === "published") return json({ error: "Unpublish the article before deleting it." }, 409);
-    await env.DB.prepare("DELETE FROM article_authors WHERE article_id = ?").bind(current.id).run();
-    await env.DB.prepare("DELETE FROM revisions WHERE article_id = ?").bind(current.id).run();
-    await env.DB.prepare("DELETE FROM homepage_picks WHERE article_id = ?").bind(current.id).run();
-    await env.DB.prepare("DELETE FROM articles WHERE id = ?").bind(current.id).run();
+    await deleteArticle(env, current.id);
     return json({ ok: true });
   }
 
@@ -242,23 +306,25 @@ async function route(request: Request, env: BoundEnv) {
     const action = actionMatch[2];
     const current = await getArticle(env, id);
     if (!current) return json({ error: "Article not found." }, 404);
+    // An editor may only adopt the new version if it held the one this replaced.
+    const changeStatus = async (status: ArticleStatus) =>
+      json({ article: await setStatus(env, current, status, user.id), replaced: current.updatedAt });
     if (action === "preview" && method === "GET") {
-      const page = htmlNoStore(renderArticlePage(current, url.origin, true));
-      return page;
+      return html(renderArticlePage(current, true), 200, "no-store");
     }
     if (action === "revisions" && method === "GET") return json({ revisions: await listRevisions(env, id) });
     if (action === "restore" && method === "POST") {
       const body = (await request.json().catch(() => null)) as { revisionId?: string } | null;
-      const article = await restoreRevision(env, id, body?.revisionId ?? "", user.id);
-      return article ? json({ article }) : json({ error: "Revision not found." }, 404);
+      const snapshot = await getRevision(env, id, String(body?.revisionId ?? ""));
+      return snapshot ? saveArticle(env, current, snapshot, user.id) : json({ error: "Revision not found." }, 404);
     }
     if (action === "publish" && method === "POST") {
       const errors = validateArticle(current, "publish");
       if (errors.length) return json({ error: errors[0], errors }, 422);
-      return json({ article: await setStatus(env, current, "published", user.id) });
+      return changeStatus("published");
     }
-    if (action === "unpublish" && method === "POST") return json({ article: await setStatus(env, current, "draft", user.id) });
-    if (action === "archive" && method === "POST") return json({ article: await setStatus(env, current, "archived", user.id) });
+    if (action === "unpublish" && method === "POST") return changeStatus("draft");
+    if (action === "archive" && method === "POST") return changeStatus("archived");
   }
 
   if (path === "/api/admin/media" && method === "GET") return json({ media: await listMedia(env) });
@@ -285,7 +351,7 @@ async function route(request: Request, env: BoundEnv) {
   }
 
   if (path === "/api/admin/homepage" && method === "GET") {
-    const [selected, published] = await Promise.all([homepageArticles(env), listPublished(env)]);
+    const [selected, published] = await Promise.all([homepagePicks(env), listPublished(env)]);
     return json({
       selected: selected.map((article) => article.id),
       published: published.map((article) => ({
@@ -297,31 +363,21 @@ async function route(request: Request, env: BoundEnv) {
   }
   if (path === "/api/admin/homepage" && method === "PUT") {
     const body = (await request.json().catch(() => null)) as { articleIds?: string[] } | null;
-    const ids = (body?.articleIds ?? []).filter(Boolean).slice(0, 3);
+    const ids = [...new Set((body?.articleIds ?? []).filter(Boolean))].slice(0, 3);
     for (const id of ids) {
       const article = await getArticle(env, id);
       if (!article || article.status !== "published") return json({ error: "Homepage picks must be published articles." }, 422);
     }
-    await env.DB.prepare("DELETE FROM homepage_picks").run();
-    let position = 0;
-    for (const id of ids) {
-      await env.DB.prepare("INSERT INTO homepage_picks (position, article_id) VALUES (?, ?)").bind(position, id).run();
-      position += 1;
-    }
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM homepage_picks"),
+      ...ids.map((id, position) =>
+        env.DB.prepare("INSERT INTO homepage_picks (position, article_id) VALUES (?, ?)").bind(position, id),
+      ),
+    ]);
     return json({ selected: ids });
   }
 
   return json({ error: "Not found." }, 404);
-}
-
-function htmlNoStore(body: string) {
-  return new Response(body, {
-    headers: {
-      "content-type": "text/html; charset=utf-8",
-      "cache-control": "no-store",
-      "x-content-type-options": "nosniff",
-    },
-  });
 }
 
 export const onRequest = async (context: Context) => {

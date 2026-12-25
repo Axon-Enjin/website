@@ -39,7 +39,6 @@ for (const article of seed) {
       createdBy: null,
       updatedBy: null,
     },
-    "http://127.0.0.1:8788",
   );
   assert.match(html, new RegExp(article.title));
   assert.doesNotMatch(html, /\$\d|₱|PHP\s*\d/i);
@@ -57,7 +56,7 @@ const shareBase = {
   createdBy: null,
   updatedBy: null,
 };
-const ogImage = (article) => render.renderArticlePage(article, "https://axonenjin.com").match(/og:image" content="([^"]+)"/)[1];
+const ogImage = (article) => render.renderArticlePage(article).match(/og:image" content="([^"]+)"/)[1];
 assert.equal(ogImage(shareBase), "https://axonenjin.com/assets/manifesto-network.png");
 const photo = { id: "b1", type: "image", mediaId: "photo-1", alt: "x", caption: "", width: "wide" };
 assert.equal(ogImage({ ...shareBase, body: [...shareBase.body, photo] }), "https://axonenjin.com/media/photo-1");
@@ -72,7 +71,14 @@ assert.equal(
   "https://axonenjin.com/media/poster-1",
 );
 assert.equal(ogImage({ ...shareBase, cardArt: "" }), "https://axonenjin.com/assets/og-axon-enjin-v1.jpg");
-assert.match(render.renderArticlePage(shareBase, "https://axonenjin.com"), /twitter:card" content="summary_large_image"/);
+assert.match(render.renderArticlePage(shareBase), /twitter:card" content="summary_large_image"/);
 assert.match(render.renderArticleIndex([]), /The work/);
+const page = render.renderArticlePage({ ...shareBase, title: "</script><b>x", publishedAt: "2026-02-01T00:00:00.000Z" });
+const ld = JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+assert.equal(ld["@type"], "Article");
+assert.equal(ld.headline, "</script><b>x");
+assert.match(page, /rel="alternate" type="application\/rss\+xml"/);
+assert.match(render.renderFeed([{ ...shareBase, publishedAt: "2026-02-01T00:00:00.000Z" }]), /<pubDate>Sun, 01 Feb 2026/);
+assert.match(render.renderNotFound(), /noindex/);
 console.log("PASS: article validation, rendering, embeds, and schema.");
 await vite.close();

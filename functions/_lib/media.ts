@@ -62,3 +62,14 @@ export async function readHead(stream: ReadableStream<Uint8Array>, size: number)
   });
   return { head, rest };
 }
+
+/** Reads a single byte range. Anything else is ignored, which means the whole file. */
+export function parseRange(header: string | null, size: number) {
+  const match = header?.match(/^bytes=(\d*)-(\d*)$/);
+  if (!match || (!match[1] && !match[2])) return null;
+  const offset = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
+  const end = match[1] && match[2] ? Math.min(Number(match[2]), size - 1) : size - 1;
+  if (match[1] && match[2] && Number(match[2]) < offset) return null;
+  if (offset >= size) return "unsatisfiable";
+  return { offset, length: end - offset + 1 };
+}

@@ -14,15 +14,12 @@
 }
 .contact-art { position: absolute; top: 0; left: 0; width: 100%; height: 400%; max-width: none; object-fit: fill; }
 .contact-signal canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.contact .section-meta { margin-bottom: 25px; }
-.contact .chapter-label { font-size: 12px; letter-spacing: .27em; gap: 18px; }
+
 .contact-layout { grid-template-columns: minmax(0,48%) minmax(0,46%); gap: 6%; }
 .contact h2 { width: fit-content; transform: scaleX(1.08); transform-origin: left; font-size: clamp(64px, 7.3vw, 122px); font-weight: 600; line-height: .96; letter-spacing: -.035em; }
 .contact h2 em { font-size: 1.14em; line-height: .8; padding: 0 0 .06em; letter-spacing: -.025em; }
 .contact-layout>div>p { font-size: clamp(18px, 1.6vw, 27px); line-height: 1.4; margin: 28px 0 36px; color: #c4daee; }
-.contact-offers { display: flex; flex-direction: row; gap: 22px; flex-wrap: wrap; font-size: 13px; color: #bed5eb; }
-.contact-offers>span:after { width: 36px; margin-left: 22px; }
-.contact-offers>span:last-child:after { display: none; }
+
 .site-footer { position: relative; width: 100%; max-width: none; padding-top: 48px; padding-bottom: 112px; border-top: 1px solid #37516b; }
 .footer-inner { width: 91.5%; max-width: 1540px; }
 .footer-main { gap: 24px; }
@@ -31,8 +28,7 @@
 .footer-bottom { margin-top: 40px; }
 @media(max-width:1100px) and (min-width:761px) {
   .contact h2 { font-size: 7.1vw; }
-  .contact-offers { gap: 10px 14px; font-size: 11px; }
-  .contact-offers>span:after { width: 18px; margin-left: 14px; }
+
   .footer-main { flex-wrap: wrap; }
 }
 @media(max-width:760px) {
@@ -40,15 +36,13 @@
   .contact { padding-top: 150px; padding-bottom: 88px; }
   .contact-inner,.footer-inner { width: calc(100% - 48px); }
   .contact-signal { top: -85px; height: 235px; }
-  .contact .section-meta { margin-bottom: 25px; }
-  .contact .chapter-label { font-size: 10px; gap: 10px; letter-spacing: .19em; }
+
   .contact-layout { grid-template-columns: minmax(0,1fr); gap: 38px; }
   .contact h2 { font-size: clamp(56px, 14vw, 94px); transform: none; }
   .contact h2 em { font-size: 1.14em; }
   .contact h2 em br { display: inline; }
   .contact-layout>div>p { font-size: 18px; margin: 22px 0; }
-  .contact-offers { font-size: 11px; gap: 10px 15px; }
-  .contact-offers>span:after { width: 20px; margin-left: 15px; }
+
   .site-footer { padding-top: 36px; padding-bottom: 112px; }
   .footer-main { align-items: flex-start; gap: 18px; }
   .footer-main>p { padding: 0; border: 0; }

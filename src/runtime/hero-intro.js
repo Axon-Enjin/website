@@ -168,11 +168,6 @@ export const createAxonIntro = ({
     root.classList.add("intro-active");
     hero.dataset.introState = "playing";
     active = true;
-    try {
-      sessionStorage.setItem("axon-intro-seen", "1");
-    } catch {
-      /* Optional. */
-    }
     clearTimeout(window.axonIntroDeadline);
     clearTimeout(deadline);
     deadline = setTimeout(finish, duration + 1000);

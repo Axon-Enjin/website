@@ -1,10 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { parseEmbedUrl, slugify, validateArticle } from "../functions/_lib/validate";
 import type { ArticleLink, ArticleRecord, Block, Hero } from "../functions/_lib/types";
 import { ApiError, api, setCsrf, uploadImage, uploadVideo, type MediaItem, type Person } from "./api";
 
 type Session = { user: Person; founders: Person[] };
-type Screen = "articles" | "editor" | "media" | "home";
+type Screen = "articles" | "editor" | "media" | "home" | "account";
+
+function messages(reason: unknown, fallback: string) {
+  if (reason instanceof ApiError && reason.errors.length) return reason.errors;
+  return [reason instanceof Error ? reason.message : fallback];
+}
 
 function manila(iso: string | null) {
   if (!iso) return "Not published";
@@ -47,6 +52,15 @@ export function AdminApp() {
   const [ready, setReady] = useState(false);
   const [screen, setScreen] = useState<Screen>("articles");
   const [editing, setEditing] = useState<string | null>(null);
+  const unsaved = useRef(false);
+
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => {
+      if (unsaved.current) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, []);
 
   useEffect(() => {
     api<{ user: Person; csrf: string; founders: Person[] }>("/api/admin/me")
@@ -61,6 +75,16 @@ export function AdminApp() {
   if (!ready) return <p className="admin-status">Loading the desk…</p>;
   if (!session) return <Login onSuccess={setSession} />;
 
+  function leaveEditor() {
+    if (unsaved.current && !confirm("Leave without saving your changes?")) return false;
+    unsaved.current = false;
+    return true;
+  }
+
+  function show(next: Screen) {
+    if (leaveEditor()) setScreen(next);
+  }
+
   function openArticle(id: string | null) {
     setEditing(id);
     setScreen("editor");
@@ -74,15 +98,18 @@ export function AdminApp() {
           <span>AXON ENJIN</span>
         </a>
         <nav>
-          <button type="button" className={screen === "articles" || screen === "editor" ? "is-current" : ""} onClick={() => setScreen("articles")}>Articles</button>
-          <button type="button" className={screen === "media" ? "is-current" : ""} onClick={() => setScreen("media")}>Media</button>
-          <button type="button" className={screen === "home" ? "is-current" : ""} onClick={() => setScreen("home")}>Homepage</button>
+          <button type="button" className={screen === "articles" || screen === "editor" ? "is-current" : ""} onClick={() => show("articles")}>Articles</button>
+          <button type="button" className={screen === "media" ? "is-current" : ""} onClick={() => show("media")}>Media</button>
+          <button type="button" className={screen === "home" ? "is-current" : ""} onClick={() => show("home")}>Homepage</button>
+          <button type="button" className={screen === "account" ? "is-current" : ""} onClick={() => show("account")}>Account</button>
         </nav>
         <span>{session.user.name}</span>
         <button
           type="button"
           className="admin-quiet"
-          onClick={() => api("/api/admin/logout", { method: "POST" }).finally(() => setSession(null))}
+          onClick={() => {
+            if (leaveEditor()) api("/api/admin/logout", { method: "POST" }).catch(() => undefined).finally(() => setSession(null));
+          }}
         >
           Sign out
         </button>
@@ -94,11 +121,13 @@ export function AdminApp() {
           articleId={editing}
           founders={session.founders}
           user={session.user}
-          onBack={() => setScreen("articles")}
+          unsaved={unsaved}
+          onBack={() => show("articles")}
         />
       ) : null}
       {screen === "media" ? <MediaLibrary /> : null}
       {screen === "home" ? <HomepagePicks /> : null}
+      {screen === "account" ? <Account /> : null}
     </div>
   );
 }
@@ -193,12 +222,13 @@ function ArticleList({ onOpen }: { onOpen: (id: string | null) => void }) {
   );
 }
 
-function Editor({ articleId, founders, user, onBack }: { articleId: string | null; founders: Person[]; user: Person; onBack: () => void }) {
+function Editor({ articleId, founders, user, unsaved, onBack }: { articleId: string | null; founders: Person[]; user: Person; unsaved: { current: boolean }; onBack: () => void }) {
   const [article, setArticle] = useState<ArticleRecord>(() => blank(user.id));
   const [media, setMedia] = useState<MediaItem[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
   const [revisions, setRevisions] = useState<{ id: string; createdAt: string; editor: string | null }[]>([]);
+  const [busy, setBusy] = useState(false);
   const [slugTouched, setSlugTouched] = useState(Boolean(articleId));
 
   useEffect(() => {
@@ -207,17 +237,23 @@ function Editor({ articleId, founders, user, onBack }: { articleId: string | nul
     api<{ article: ArticleRecord }>(`/api/admin/articles/${articleId}`).then((data) => setArticle(data.article)).catch((reason: unknown) => {
       setErrors([reason instanceof Error ? reason.message : "Could not open that article."]);
     });
-    api<{ revisions: { id: string; createdAt: string; editor: string | null }[] }>(`/api/admin/articles/${articleId}/revisions`)
-      .then((data) => setRevisions(data.revisions))
-      .catch(() => undefined);
+    void loadRevisions(articleId);
   }, [articleId]);
 
   function patch(partial: Partial<ArticleRecord>) {
+    unsaved.current = true;
+    setNotice("");
     setArticle((current) => {
       const next = { ...current, ...partial };
       if (!slugTouched && partial.title !== undefined) next.slug = slugify(partial.title);
       return next;
     });
+  }
+
+  function loadRevisions(id: string) {
+    return api<{ revisions: typeof revisions }>(`/api/admin/articles/${id}/revisions`)
+      .then((data) => setRevisions(data.revisions))
+      .catch(() => undefined);
   }
 
   async function save() {
@@ -228,14 +264,28 @@ function Editor({ articleId, founders, user, onBack }: { articleId: string | nul
     const data = article.id
       ? await api<{ article: ArticleRecord }>(`/api/admin/articles/${article.id}`, { method: "PUT", body: payload })
       : await api<{ article: ArticleRecord }>("/api/admin/articles", { method: "POST", body: payload });
+    unsaved.current = false;
     setArticle(data.article);
     setNotice("Saved");
+    void loadRevisions(data.article.id);
     return data.article;
   }
 
-  async function act(action: "publish" | "unpublish" | "archive") {
+  async function run(task: () => Promise<void>, fallback: string) {
+    if (busy) return;
+    setBusy(true);
     setNotice("");
     try {
+      await task();
+    } catch (reason) {
+      setErrors(messages(reason, fallback));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function act(action: "publish" | "unpublish" | "archive") {
+    return run(async () => {
       const saved = action === "publish" ? await save() : article.id ? article : await save();
       if (!saved) return;
       if (action === "publish") {
@@ -243,13 +293,14 @@ function Editor({ articleId, founders, user, onBack }: { articleId: string | nul
         setErrors(problems);
         if (problems.length) return;
       }
-      const data = await api<{ article: ArticleRecord }>(`/api/admin/articles/${saved.id}/${action}`, { method: "POST" });
-      setArticle(data.article);
+      const data = await api<{ article: ArticleRecord; replaced: string }>(`/api/admin/articles/${saved.id}/${action}`, { method: "POST" });
+      // Keep any unsaved edits; only the status changed on the server.
+      const { status, publishedAt } = data.article;
+      const updatedAt = data.replaced === saved.updatedAt ? data.article.updatedAt : saved.updatedAt;
+      setArticle((current) => ({ ...current, status, publishedAt, updatedAt }));
+      setErrors([]);
       setNotice(action === "publish" ? "Published" : action === "archive" ? "Archived" : "Unpublished");
-    } catch (reason) {
-      const error = reason instanceof ApiError ? reason : null;
-      setErrors(error?.errors.length ? error.errors : [reason instanceof Error ? reason.message : "Could not update the article."]);
-    }
+    }, "Could not update the article.");
   }
 
   return (
@@ -258,14 +309,14 @@ function Editor({ articleId, founders, user, onBack }: { articleId: string | nul
         <button className="admin-quiet" type="button" onClick={onBack}>All articles</button>
         <h1>{article.listTitle || article.title || "New article"}</h1>
         <div className="admin-actions">
-          <button className="admin-quiet" type="button" onClick={() => save().catch((reason: unknown) => setErrors([reason instanceof Error ? reason.message : "Save failed."]))}>Save draft</button>
+          <button className="admin-quiet" type="button" disabled={busy} onClick={() => run(async () => { await save(); }, "Save failed.")}>{article.status === "published" ? "Save live article" : "Save draft"}</button>
           {article.id ? <a className="admin-quiet" href={`/api/admin/articles/${article.id}/preview`} target="_blank" rel="noreferrer">Preview</a> : null}
-          <button className="button" type="button" onClick={() => act("publish")}>{article.status === "published" ? "Update" : "Publish"}</button>
+          {article.status !== "published" ? <button className="button" type="button" disabled={busy} onClick={() => act("publish")}>Publish</button> : null}
         </div>
       </div>
-      {notice ? <p className="admin-notice">{notice}</p> : null}
-      {errors.length ? <ul className="admin-error">{errors.map((error) => <li key={error}>{error}</li>)}</ul> : null}
-      <div className="admin-editor-grid">
+      {notice ? <p className="admin-notice" role="status">{notice}</p> : null}
+      {errors.length ? <ul className="admin-error" role="alert">{errors.map((error) => <li key={error}>{error}</li>)}</ul> : null}
+      <fieldset className="admin-editor-grid" disabled={busy}>
         <div>
           <label>Title<input value={article.title} onChange={(event) => patch({ title: event.target.value })} /></label>
           <label>Index title<input value={article.listTitle} onChange={(event) => patch({ listTitle: event.target.value })} /></label>
@@ -282,7 +333,7 @@ function Editor({ articleId, founders, user, onBack }: { articleId: string | nul
           <label>URL slug
             <input value={article.slug} onChange={(event) => { setSlugTouched(true); patch({ slug: event.target.value }); }} />
           </label>
-          <p className="admin-help">Status: {article.status}. Updated {manila(article.updatedAt)} Manila.</p>
+          <p className="admin-help">Status: {article.status}.{article.updatedAt ? ` Updated ${manila(article.updatedAt)} Manila.` : ""}</p>
           <fieldset>
             <legend>Authors</legend>
             {founders.map((founder) => (
@@ -316,7 +367,7 @@ function Editor({ articleId, founders, user, onBack }: { articleId: string | nul
               type="button"
               onClick={() => {
                 if (!confirm("Delete this draft?")) return;
-                api(`/api/admin/articles/${article.id}`, { method: "DELETE" }).then(onBack).catch((reason: unknown) => {
+                api(`/api/admin/articles/${article.id}`, { method: "DELETE" }).then(() => { unsaved.current = false; onBack(); }).catch((reason: unknown) => {
                   setErrors([reason instanceof Error ? reason.message : "Could not delete it."]);
                 });
               }}
@@ -335,13 +386,18 @@ function Editor({ articleId, founders, user, onBack }: { articleId: string | nul
                       type="button"
                       className="admin-quiet"
                       onClick={() => {
-                        api<{ article: ArticleRecord }>(`/api/admin/articles/${article.id}/restore`, {
-                          method: "POST",
-                          body: JSON.stringify({ revisionId: revision.id }),
-                        }).then((data) => {
+                        if (unsaved.current && !confirm("Replace your unsaved changes with this revision?")) return;
+                        void run(async () => {
+                          const data = await api<{ article: ArticleRecord }>(`/api/admin/articles/${article.id}/restore`, {
+                            method: "POST",
+                            body: JSON.stringify({ revisionId: revision.id }),
+                          });
+                          unsaved.current = false;
                           setArticle(data.article);
+                          setErrors([]);
                           setNotice("Restored as a new save");
-                        }).catch((reason: unknown) => setErrors([reason instanceof Error ? reason.message : "Could not restore."]));
+                          void loadRevisions(data.article.id);
+                        }, "Could not restore.");
                       }}
                     >
                       Restore
@@ -352,7 +408,7 @@ function Editor({ articleId, founders, user, onBack }: { articleId: string | nul
             </fieldset>
           ) : null}
         </aside>
-      </div>
+      </fieldset>
     </main>
   );
 }
@@ -641,11 +697,11 @@ function HomepagePicks() {
   return (
     <main className="admin-main admin-narrow">
       <h1>Homepage</h1>
-      <p className="admin-help">These three published articles appear in the proof list and the article grid. Leave them blank to use the three newest.</p>
+      <p className="admin-help">These three published articles appear in the homepage article grid. Leave all three blank to always show the three newest.</p>
       {selected.map((value, index) => (
         <label key={index}>Pick {index + 1}
-          <select value={value} onChange={(event) => setSelected((current) => current.map((item, itemIndex) => itemIndex === index ? event.target.value : item))}>
-            <option value="">Newest available</option>
+          <select value={value} onChange={(event) => { setNotice(""); setError(""); setSelected((current) => current.map((item, itemIndex) => itemIndex === index ? event.target.value : item)); }}>
+            <option value="">None</option>
             {published.map((article) => <option key={article.id} value={article.id}>{article.title}</option>)}
           </select>
         </label>
@@ -663,6 +719,49 @@ function HomepagePicks() {
       >
         Save picks
       </button>
+    </main>
+  );
+}
+
+function Account() {
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [again, setAgain] = useState("");
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  return (
+    <main className="admin-main admin-narrow">
+      <h1>Change password</h1>
+      <p className="admin-help">Use at least 12 characters. Your other devices are signed out.</p>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          setNotice("");
+          setError("");
+          if (next !== again) {
+            setError("The new passwords do not match.");
+            return;
+          }
+          setPending(true);
+          api("/api/admin/password", { method: "POST", body: JSON.stringify({ current, next }) })
+            .then(() => {
+              setCurrent("");
+              setNext("");
+              setAgain("");
+              setNotice("Password changed");
+            })
+            .catch((reason: unknown) => setError(messages(reason, "Could not change it.")[0]))
+            .finally(() => setPending(false));
+        }}
+      >
+        <label>Current password<input type="password" autoComplete="current-password" value={current} onChange={(event) => setCurrent(event.target.value)} required /></label>
+        <label>New password<input type="password" autoComplete="new-password" minLength={12} maxLength={200} value={next} onChange={(event) => setNext(event.target.value)} required /></label>
+        <label>New password again<input type="password" autoComplete="new-password" value={again} onChange={(event) => setAgain(event.target.value)} required /></label>
+        {error ? <p className="admin-error" role="alert">{error}</p> : null}
+        {notice ? <p className="admin-notice" role="status">{notice}</p> : null}
+        <button className="button" type="submit" disabled={pending}>Save password</button>
+      </form>
     </main>
   );
 }

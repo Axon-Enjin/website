@@ -8,6 +8,8 @@ export default defineConfig(({ isSsrBuild }) => ({
   build: isSsrBuild
     ? undefined
     : {
+        // Hashed files get their own folder so _headers can cache them forever.
+        assetsDir: "assets/build",
         rollupOptions: {
           input: {
             main: fileURLToPath(new URL("./index.html", import.meta.url)),

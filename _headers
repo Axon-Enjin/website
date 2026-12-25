@@ -1,0 +1,13 @@
+/*
+  Content-Security-Policy: {{CSP}}
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/assets/build/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The archived motion concept loads its fonts and icons from CDNs.
+/preview/*
+  ! Content-Security-Policy
+  ! X-Frame-Options
