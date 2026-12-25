@@ -1,9 +1,10 @@
 import { timingSafeEqual } from "./auth";
 import type { BoundEnv, Context } from "./types";
 
+// Cloudflare injects its Web Analytics beacon on the live domain.
 // Static files get the same policy from public headers written by tools/prerender.mjs.
 export const CSP =
-  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+  "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
 const HTML_HEADERS = {
   "content-type": "text/html; charset=utf-8",
