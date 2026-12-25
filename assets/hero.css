@@ -129,9 +129,11 @@
 
 }
 @media (max-width: 760px) {
-  .site-header { top: 0; height: 68px; padding-inline: 24px; gap: 14px; }
-  .header-container { width: 100%; }
-  .header-cta { min-height: 36px; padding: 9px 14px; font-size: 12px; }
+  .site-header { top: 0; height: 68px; padding-inline: 0; gap: 10px; }
+  .site-header .brand { min-height: 44px; }
+  .header-cta { min-height: 44px; padding: 9px 14px; font-size: 12px; }
+  .menu-toggle { width: 44px; padding: 0 0 0 22px; }
+  .mobile-nav { padding-inline: 20px; }
   .hero { height: max(820px, 100svh); min-height: 820px; }
   .hero-content { top: 145px; left: 24px; width: calc(100% - 48px); }
 
@@ -140,17 +142,20 @@
   .hero-content > p { font-size: 20px; margin: 24px 0 29px; line-height: 1.4; }
   .hero-actions { gap: 26px; }
   .hero-actions .button { font-size: 13px; padding: 13px 20px; min-height: 45px; }
-  .hero-actions .text-link { font-size: 13px; }
+  .hero-actions .text-link { font-size: 13px; min-height: 44px; }
   .hero-art { top: 400px; height: calc(100% - 400px); object-fit: cover; object-position: 70% center; }
   .hero-shade { background: linear-gradient(#04060d 46%, #04060d00 61%); }
-  .hero-footer { left: 24px; bottom: 78px; width: calc(100% - 48px); }
+  .hero-footer { left: 20px; bottom: 18px; width: calc(100% - 175px); }
 
-  .hero-footer > a { position: static; max-width: 150px; padding: 4px 8px; font-size: 11px; letter-spacing: .05em; background: #04060de8; border-radius: 4px; }
-  .motion-toggle { bottom: 18px; right: 20px; }
+  .hero-footer > a { position: static; display: flex; align-items: center; max-width: none; min-height: 44px; padding: 0; font-size: 12px; letter-spacing: 0; line-height: 1.4; text-align: left; }
+  /* Sits in the hero's last row, so it never floats over text further down. */
+  .motion-toggle { position: absolute; top: calc(max(820px, 100svh) - 62px); bottom: auto; right: 20px; min-height: 44px; }
 }
 @media (max-width: 380px) {
-  .site-header { padding-inline: 20px; gap: 8px; }
-  .header-cta { padding-inline: 11px; }
+  .site-header { gap: 6px; }
+  .header-cta { padding-inline: 12px; }
+  .header-cta .icon { display: none; }
+  .hero-footer > a span { display: none; }
   .hero-content { left: 20px; width: calc(100% - 40px); }
   .hero h1 { font-size: 60px; }
   .hero-content > p { font-size: 18px; }

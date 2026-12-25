@@ -97,7 +97,7 @@ try {
   for (const width of [320, 390, 768, 1366]) {
     await viewport(width, width < 768 ? 844 : 900, width < 768);
     await sleep(180);
-    const overflow = await evaluate('document.documentElement.scrollWidth > innerWidth');
+    const overflow = await evaluate('document.documentElement.scrollWidth > document.documentElement.clientWidth');
     widths.push({ width, overflow });
     check(`No horizontal overflow at ${width}px`, !overflow);
   }
@@ -105,6 +105,8 @@ try {
   await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await evaluate('localStorage.removeItem("axon-motion")');
   await load();
+  check('Phone header lines up with the content and fits', await evaluate('(()=>{const x=s=>document.querySelector(s).getBoundingClientRect();return Math.abs(x(".site-header .brand").left-x("#hero-title").left)<1&&x(".menu-toggle").right<=document.documentElement.clientWidth})()'));
+  check('Phone motion button scrolls away with the hero', await evaluate('getComputedStyle(document.querySelector("#motion-toggle")).position==="absolute"'));
   check('Reduced motion starts with static, readable content', await evaluate('document.body.classList.contains("motion-paused") && [...document.querySelectorAll(".word")].every(w=>w.classList.contains("is-lit"))'));
   check('Mobile navigation opens and closes after selection', await evaluate('document.querySelector(".menu-toggle").click();const opened=!document.querySelector("#mobile-nav").hidden;document.querySelector("#mobile-nav a").click();opened && document.querySelector("#mobile-nav").hidden'));
   await screenshot('mobile-hero.png', '#home');
