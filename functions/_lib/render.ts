@@ -2,6 +2,10 @@ import { toHomeStoryFields } from "../../src/story-card-art";
 import type { ArticleRecord, Block, PublicStory } from "./types";
 import { safeHref } from "./validate";
 
+const SITE = "https://axonenjin.com";
+const FEED = `${SITE}/articles/feed.xml`;
+const INDEX_DESCRIPTION = "What we built, what we hit, what we learned. Constraint to artifact. Not a trophy wall.";
+
 export function escapeHtml(value: string) {
   return value
     .replaceAll("&", "&amp;")
@@ -103,31 +107,14 @@ function renderBlock(block: Block) {
   }
 }
 
-const EMBED_SCRIPT = `<script>
-document.querySelectorAll(".embed-facade").forEach(function (button) {
-  button.addEventListener("click", function () {
-    var provider = button.getAttribute("data-provider");
-    var id = button.getAttribute("data-video-id");
-    var src = provider === "vimeo"
-      ? "https://player.vimeo.com/video/" + id + "?autoplay=1"
-      : "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1";
-    var frame = document.createElement("iframe");
-    frame.src = src;
-    frame.title = "Video";
-    frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen";
-    frame.allowFullscreen = true;
-    button.replaceWith(frame);
-  });
-});
-</script>`;
-
 function shell(options: {
   title: string;
   description: string;
-  canonical: string;
+  canonical?: string;
   image: string;
   body: string;
-  preview?: boolean;
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown>;
 }) {
   return `<!DOCTYPE html>
 <html lang="en">
@@ -137,18 +124,19 @@ function shell(options: {
 <meta name="theme-color" content="#04060d">
 <title>${escapeHtml(options.title)}</title>
 <meta name="description" content="${escapeHtml(options.description)}">
-${options.preview ? '<meta name="robots" content="noindex">' : ""}
-<link rel="canonical" href="${escapeHtml(options.canonical)}">
-<meta property="og:type" content="article">
+${options.noindex ? '<meta name="robots" content="noindex">' : ""}
+${options.canonical ? `<link rel="canonical" href="${escapeHtml(options.canonical)}">\n<meta property="og:url" content="${escapeHtml(options.canonical)}">` : ""}
+<link rel="alternate" type="application/rss+xml" title="Axon Enjin articles" href="${FEED}">
+<meta property="og:type" content="${options.jsonLd ? "article" : "website"}">
 <meta property="og:site_name" content="Axon Enjin">
 <meta property="og:title" content="${escapeHtml(options.title)}">
 <meta property="og:description" content="${escapeHtml(options.description)}">
-<meta property="og:url" content="${escapeHtml(options.canonical)}">
 <meta property="og:image" content="${escapeHtml(options.image)}">
 <meta name="twitter:card" content="summary_large_image">
+${options.jsonLd ? `<script type="application/ld+json">${JSON.stringify(options.jsonLd).replaceAll("<", "\\u003c")}</script>` : ""}
 <link rel="icon" href="/assets/axon-mark.svg" type="image/svg+xml">
-<link rel="preload" href="/assets/fonts/dm-sans.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="preload" href="/assets/fonts/instrument-serif-italic.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="/assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
 <link rel="stylesheet" href="/assets/hero.css">
 <link rel="stylesheet" href="/assets/company-presence.css">
@@ -184,7 +172,6 @@ ${options.body}
       <nav aria-label="Footer navigation">
         <a href="/#company">Team</a>
         <a href="/articles/">Articles</a>
-        <a href="/legal">Legal</a>
         <a href="https://delatorre.axonenjin.com/">Jerico</a>
       </nav>
     </div>
@@ -194,14 +181,12 @@ ${options.body}
     </div>
   </div>
 </footer>
-${EMBED_SCRIPT}
-</body>
+${options.body.includes("embed-facade") ? '<script src="/assets/embed.js" defer></script>\n' : ""}</body>
 </html>`;
 }
 
-function absolute(origin: string, path: string) {
-  if (path.startsWith("http://") || path.startsWith("https://")) return path;
-  return new URL(path, origin).toString();
+function absolute(path: string) {
+  return new URL(path, SITE).toString();
 }
 
 function shareImage(article: ArticleRecord) {
@@ -213,10 +198,11 @@ function shareImage(article: ArticleRecord) {
   return "/assets/og-axon-enjin-v1.jpg";
 }
 
-export function renderArticlePage(article: ArticleRecord, origin: string, preview = false) {
+export function renderArticlePage(article: ArticleRecord, preview = false) {
   const title = article.seoTitle.trim() || `${article.title} — Axon Enjin`;
   const description = article.seoDescription.trim() || article.dek || article.title;
-  const path = `/articles/${article.slug}`;
+  const canonical = absolute(`/articles/${article.slug}`);
+  const image = absolute(shareImage(article));
   const hero = article.hero
     ? article.hero.kind === "image"
       ? `<figure class="article-figure is-wide"><img src="/media/${escapeHtml(article.hero.mediaId)}" alt="${escapeHtml(article.hero.alt)}" fetchpriority="high">${article.hero.caption.trim() ? `<figcaption>${renderInline(article.hero.caption)}</figcaption>` : ""}</figure>`
@@ -245,10 +231,22 @@ export function renderArticlePage(article: ArticleRecord, origin: string, previe
   return shell({
     title,
     description,
-    canonical: absolute(origin, path),
-    image: absolute(origin, shareImage(article)),
+    canonical,
+    image,
     body,
-    preview,
+    noindex: preview,
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      headline: article.title,
+      description,
+      ...(article.publishedAt ? { datePublished: article.publishedAt } : {}),
+      ...(article.updatedAt ? { dateModified: article.updatedAt } : {}),
+      author: { "@type": "Organization", name: "Axon Enjin" },
+      publisher: { "@type": "Organization", name: "Axon Enjin" },
+      mainEntityOfPage: canonical,
+      image,
+    },
   });
 }
 
@@ -267,13 +265,11 @@ export function renderArticleIndex(articles: ArticleRecord[]) {
     <h1 id="articles-title">The work,<br><em>written down</em></h1>
     <p class="article-lede">Build. Think. Operate. Case. A case here is a public build we can name — not a paying-client story until that client says yes.</p>
     <p class="article-lede">Hackathons show speed under a clock. They do not show years of running a system. We say that on purpose.</p>
-    <ul class="article-list">
-${rows}
-    </ul>
+    ${rows ? `<ul class="article-list">\n${rows}\n    </ul>` : "<p>No articles are published right now.</p>"}
   </section>`;
   return shell({
     title: "Articles — Axon Enjin",
-    description: "What we built, what we hit, what we learned. Constraint to artifact. Not a trophy wall.",
+    description: INDEX_DESCRIPTION,
     canonical: "https://axonenjin.com/articles/",
     image: "https://axonenjin.com/assets/og-axon-enjin-v1.jpg",
     body,
@@ -291,18 +287,53 @@ export function toPublicStory(article: ArticleRecord): PublicStory {
   };
 }
 
-export function renderSitemap(paths: string[]) {
-  const today = new Date().toISOString().slice(0, 10);
-  const urls = paths
-    .map(
-      (path) => `  <url>
-    <loc>https://axonenjin.com${path}</loc>
-    <lastmod>${today}</lastmod>
-  </url>`,
-    )
+export function renderNotFound() {
+  return shell({
+    title: "Page not found — Axon Enjin",
+    description: "This page does not exist.",
+    image: `${SITE}/assets/og-axon-enjin-v1.jpg`,
+    noindex: true,
+    body: `  <section class="article-index" aria-labelledby="missing-title">
+    <p class="article-type">404</p>
+    <h1 id="missing-title">Page not found</h1>
+    <p class="article-lede">The address may have changed, or the page was taken down.</p>
+    <p class="article-links"><a class="text-link" href="/">Go to the homepage</a> <a class="text-link" href="/articles/">All articles</a></p>
+  </section>`,
+  });
+}
+
+export function renderFeed(articles: ArticleRecord[]) {
+  const items = articles
+    .map((article) => {
+      const link = escapeHtml(`${SITE}/articles/${article.slug}`);
+      const date = article.publishedAt ? `\n      <pubDate>${new Date(article.publishedAt).toUTCString()}</pubDate>` : "";
+      return `    <item>
+      <title>${escapeHtml(article.seoTitle.trim() || article.title)}</title>
+      <link>${link}</link>
+      <description>${escapeHtml(article.seoDescription.trim() || article.dek)}</description>${date}
+      <guid isPermaLink="true">${link}</guid>
+    </item>`;
+    })
     .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Axon Enjin articles</title>
+    <link>${SITE}/articles/</link>
+    <description>${INDEX_DESCRIPTION}</description>
+    <language>en</language>
+${items}
+  </channel>
+</rss>`;
+}
+
+export function renderSitemap(articles: ArticleRecord[]) {
+  const newest = articles.reduce((latest, article) => (article.updatedAt > latest ? article.updatedAt : latest), "");
+  const entry = (path: string, updated: string) => `  <url>
+    <loc>${SITE}${escapeHtml(path)}</loc>${updated ? `\n    <lastmod>${updated.slice(0, 10)}</lastmod>` : ""}
+  </url>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls}
+${[entry("/", newest), entry("/articles/", newest), ...articles.map((article) => entry(`/articles/${article.slug}`, article.updatedAt))].join("\n")}
 </urlset>`;
 }

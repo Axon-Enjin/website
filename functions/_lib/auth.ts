@@ -13,7 +13,7 @@ function b64ToBytes(value: string) {
   return bytes;
 }
 
-function timingSafeEqual(left: string, right: string) {
+export function timingSafeEqual(left: string, right: string) {
   const a = new TextEncoder().encode(left);
   const b = new TextEncoder().encode(right);
   const length = Math.max(a.length, b.length);
@@ -46,7 +46,10 @@ export async function hashPassword(password: string) {
   return `pbkdf2$${ITERATIONS}$${bytesToB64(salt)}$${bytesToB64(hash)}`;
 }
 
-export async function verifyPassword(password: string, stored: string) {
+// Unknown accounts still pay the hashing cost, so response time does not reveal them.
+const NO_ACCOUNT = `pbkdf2$${ITERATIONS}$${btoa("0".repeat(16))}$none`;
+
+export async function verifyPassword(password: string, stored = NO_ACCOUNT) {
   const [scheme, iterations, salt, hash] = stored.split("$");
   if (scheme !== "pbkdf2" || Number(iterations) !== ITERATIONS || !salt || !hash) return false;
   const actual = await derive(password, b64ToBytes(salt));

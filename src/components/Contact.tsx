@@ -51,6 +51,10 @@ export default function Contact() {
                 <use href="#diagonal" />
               </svg>
             </a>
+            <p className="contact-address">
+              Or write to{" "}
+              <a href="mailto:axonenjin@gmail.com">axonenjin@gmail.com</a>
+            </p>
           </div>
         </div>
       </div>

@@ -1,3 +1,6 @@
+// Bump when SCHEMA changes so existing databases apply it.
+export const SCHEMA_VERSION = "2";
+
 export const SCHEMA = `CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
   email TEXT NOT NULL UNIQUE,
@@ -80,6 +83,11 @@ CREATE TABLE IF NOT EXISTS redirects (
 CREATE TABLE IF NOT EXISTS homepage_picks (
   position INTEGER PRIMARY KEY,
   article_id TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS meta (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
 );
 
 CREATE INDEX IF NOT EXISTS articles_status_published ON articles (status, published_at);

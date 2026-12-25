@@ -18,9 +18,9 @@ function element(name) {
   const listeners = new Map(), children = [], attrs = new Map();
   const el = {
     name, textContent: name === '.manifesto-copy' ? 'Technology should bring people together.' : '',
-    style: { setProperty: noop }, classList: classList(), offsetHeight: name === '.assembly' ? 1800 : 500,
+    style: { setProperty: noop }, classList: classList(), offsetHeight: 500,
     width: 0, height: 0, children,
-    getBoundingClientRect: () => ({ top: name === '.assembly' ? 900 : 0, left: 0, width: 1440, height: 900 }),
+    getBoundingClientRect: () => ({ top: 0, left: 0, width: 1440, height: 900 }),
     getContext: () => context, append: (...nodes) => children.push(...nodes),
     setAttribute: (key, value) => attrs.set(key, value), getAttribute: key => attrs.get(key),
     addEventListener: (event, fn) => listeners.set(event, fn),
@@ -63,7 +63,7 @@ function pump(time) {
   queue.delete(entry[0]); entry[1](time); return true;
 }
 const initialPaths = pathCount;
-assert.equal(initialPaths, 720, 'Four scenes should precompute 180 fibre paths each');
+assert.equal(initialPaths, 540, 'Three scenes should precompute 180 fibre paths each');
 for (let i = 1; i <= 400; i++) pump(i * 17);
 assert.equal(pathCount, initialPaths, 'Animation regenerated cached paths');
 assert.ok(strokeCount > 1000, 'Visible canvas did not render');

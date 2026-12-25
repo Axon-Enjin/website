@@ -111,6 +111,7 @@ export type D1Prepared = {
 
 export type D1Database = {
   prepare(query: string): D1Prepared;
+  batch(statements: D1Prepared[]): Promise<unknown>;
   exec(query: string): Promise<unknown>;
 };
 
@@ -126,12 +127,19 @@ export type R2Bucket = {
     value: ReadableStream | ArrayBuffer | ArrayBufferView | string | Blob,
     options?: { httpMetadata?: { contentType?: string } },
   ): Promise<unknown>;
-  get(key: string): Promise<R2Object | null>;
+  head(key: string): Promise<{ size: number } | null>;
+  get(key: string, options?: { range?: { offset: number; length: number } }): Promise<R2Object | null>;
   delete(key: string): Promise<void>;
 };
 
 export type AssetFetcher = {
   fetch(input: Request | string): Promise<Response>;
+};
+
+export type Context = {
+  request: Request;
+  env: Env;
+  waitUntil?: (promise: Promise<unknown>) => void;
 };
 
 export type Env = {

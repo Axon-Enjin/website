@@ -82,6 +82,11 @@ CREATE TABLE IF NOT EXISTS homepage_picks (
   article_id TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS meta (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS articles_status_published ON articles (status, published_at);
 CREATE INDEX IF NOT EXISTS revisions_article ON revisions (article_id, created_at);
 CREATE INDEX IF NOT EXISTS login_attempts_bucket ON login_attempts (bucket, attempted_at);

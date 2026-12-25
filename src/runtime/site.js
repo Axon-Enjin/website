@@ -5,23 +5,12 @@ export function initializeSite() {
   let disposed = false;
   const events = new AbortController();
   const observers = [],
-    timers = new Set(),
-    objectURLs = new Set();
+    timers = new Set();
   const introWasPending =
     document.documentElement.classList.contains("intro-pending");
   const originalSkip = document.getElementById("intro-skip");
-  const snapshots = new Map(
-    [
-      ".manifesto-copy",
-      "#module-panel",
-      "#workflow-panel",
-      "#module-inquiry",
-      "#transfer-summary",
-    ].map((selector) => {
-      const element = document.querySelector(selector);
-      return [element, element?.innerHTML];
-    }),
-  );
+  const manifesto = document.querySelector(".manifesto-copy");
+  const manifestoMarkup = manifesto.innerHTML;
   function listen(target, type, handler, options = {}) {
     target?.addEventListener(type, handler, {
       ...options,
@@ -42,8 +31,6 @@ export function initializeSite() {
   const clamp = (n, min = 0, max = 1) => Math.max(min, Math.min(max, n));
   const mix = (a, b, t) => a + (b - a) * t;
   const smooth = (t) => t * t * (3 - 2 * t);
-  const icon = (name) =>
-    `<svg class="icon" aria-hidden="true"><use href="#${name}"/></svg>`;
   const reducedPreference = matchMedia("(prefers-reduced-motion: reduce)");
   let savedMotion = null;
   try {
@@ -59,10 +46,6 @@ export function initializeSite() {
     clock = 0,
     lastTime = 0,
     lastPaint = 0;
-  let assemblyProgress = 1,
-    assemblyStarted = false,
-    assemblyPlaying = false,
-    assemblyStartClock = 0;
   let manifestoProgress = 1;
   const hero = $("#home");
   const heroArtwork = $(".hero-art");
@@ -76,18 +59,11 @@ export function initializeSite() {
   const contactArtwork = $(".contact-art");
   listen(contactArtwork, "load", () => invalidate());
   listen(heroArtwork, "load", () => invalidate());
-  const assembly = $(".assembly");
-  const assemblyArt = $(".assembly-art");
-  const branchApp = $("#branch-app");
-  listen(assemblyArt, "load", () => invalidate());
   const header = $("#site-header");
   const motionButton = $("#motion-toggle");
-  const manifesto = $(".manifesto-copy");
   const manifestoSection = $("#purpose");
   manifestoSection.classList.add("is-scroll-staged");
-  const technicalFigures = $$(".technical-figure");
   const progressBar = $(".page-progress");
-  if (!paused && !reducedPreference.matches) setAssemblyProgress(0);
 
   // Deterministic geometry is constructed once. Scrolling and one clock drive it.
   let randomState = 48271;
@@ -187,17 +163,6 @@ export function initializeSite() {
     r: 0.4 + random() * 1.1,
     a: 0.12 + random() * 0.35,
   }));
-  const assemblyDots = Array.from({ length: lowPower ? 250 : 420 }, (_, i) => {
-    const path = fibres[i % fibres.length].points;
-    const source = path[Math.floor(random() * (path.length - 1))];
-    return {
-      x: source.x,
-      y: source.y,
-      tx: 0.423 + ((i % 28) / 27) * 0.447,
-      ty: 0.49 + (Math.floor(i / 28) / 14) * 0.19,
-      phase: random() * Math.PI * 2,
-    };
-  });
   const glow = document.createElement("canvas");
   glow.width = glow.height = 64;
   const glowContext = glow.getContext("2d");
@@ -212,7 +177,6 @@ export function initializeSite() {
   }
   const scenes = [
     { element: $("#sculpture"), visible: true, type: "hero" },
-    { element: $("#assembly-particles"), visible: false, type: "assembly" },
     { element: $("#manifesto-signal"), visible: false, type: "manifesto" },
     { element: $("#contact-particles"), visible: false, type: "contact" },
   ]
@@ -246,19 +210,6 @@ export function initializeSite() {
       if (scene.type === "hero") return fibre.points.map(mobilePoint);
       return fibre.points.map((point, i) => {
         const u = i / (fibre.points.length - 1);
-        if (scene.type === "assembly")
-          return {
-            x: cubic(-0.08, 0.06, 0.18, 0.275, u),
-            y:
-              cubic(
-                0.5 + fibre.spread * 1.05,
-                0.68 - fibre.spread * 0.3,
-                0.49 + fibre.spread * 0.2,
-                0.52 + fibre.spread * 0.55,
-                u,
-              ) +
-              Math.sin(u * 12 + fibre.phase) * 0.018 * Math.sin(Math.PI * u),
-          };
         if (scene.type === "contact") {
           const t = clamp(u / 0.63);
           const convergence = (1 - t) ** 0.85;
@@ -436,53 +387,6 @@ export function initializeSite() {
         ctx.fillStyle = "#428cdc";
         ctx.beginPath();
         ctx.arc(dot.x * w, dot.y * h, dot.r, 0, Math.PI * 2);
-        ctx.fill();
-      });
-    ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = "source-over";
-  }
-  function drawAssembly(scene) {
-    const { ctx, width: w, height: h } = scene;
-    if (!ctx || !w || !h) return;
-    ctx.clearRect(0, 0, w, h);
-    const p = smooth(assemblyProgress);
-    const hasArtwork = assemblyArt?.complete && assemblyArt.naturalWidth > 0;
-    ctx.globalCompositeOperation = "screen";
-    if (p < 0.5) {
-      ctx.globalAlpha = (1 - p * 2) * 0.8;
-      ctx.strokeStyle = "#56c8ff";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(0.274 * w, 0.52 * h);
-      ctx.lineTo(0.905 * w, 0.52 * h);
-      ctx.stroke();
-    }
-    scene.paths.forEach((path, i) => {
-      ctx.strokeStyle = i % 9 === 0 ? "#8ddcff" : "#2e8eff";
-      ctx.lineWidth = i % 9 === 0 ? 1 : 0.65;
-      ctx.globalAlpha = fibres[i].opacity * 0.65;
-      if (!hasArtwork) ctx.stroke(path);
-      if (i % 16 === 0) {
-        const point =
-          scene.renderPoints[i][
-            Math.floor(((clock * 0.08 + i * 0.07) % 1) * 90)
-          ];
-        drawNode(ctx, point.x * w, point.y * h, 1.7, 0.7);
-      }
-    });
-    for (let i = 0; i < 6; i++)
-      drawNode(ctx, 0.274 * w, (0.4 + i * 0.055) * h, 1.7, 0.65);
-    if (p < 1)
-      assemblyDots.forEach((dot, i) => {
-        const source = scene.renderPoints[i % fibres.length][(i * 7) % 91];
-        const x = mix(source.x, dot.tx, p) * w;
-        const y =
-          mix(source.y, dot.ty, p) * h +
-          Math.sin(clock * 0.5 + dot.phase) * 3 * (1 - p);
-        ctx.globalAlpha = 0.65 * (1 - p);
-        ctx.fillStyle = i % 8 === 0 ? "#b8efff" : "#348ee6";
-        ctx.beginPath();
-        ctx.arc(x, y, i % 8 === 0 ? 1.3 : 0.65, 0, Math.PI * 2);
         ctx.fill();
       });
     ctx.globalAlpha = 1;
@@ -696,45 +600,11 @@ export function initializeSite() {
       manifesto.append(document.createTextNode(" "));
   });
   const wordElements = $$(".word", manifesto);
-  function setAssemblyProgress(value) {
-    if (!assembly || !branchApp) return;
-    assemblyProgress = clamp(value);
-    const shell = smooth(clamp((assemblyProgress - 0.08) / 0.6));
-    const content = smooth(clamp((assemblyProgress - 0.36) / 0.32));
-    branchApp.style.setProperty("--assembly-inset", `${(1 - shell) * 48}%`);
-    branchApp.style.setProperty("--assembly-radius", `${mix(70, 12, shell)}px`);
-    branchApp.style.setProperty("--assembly-scale", mix(0.96, 1, shell));
-    branchApp.style.setProperty("--assembly-content", content);
-    branchApp.style.setProperty("--assembly-surface", shell * 0.96);
-    const chapter =
-      assemblyProgress < 0.25 ? 0 : assemblyProgress < 0.9 ? 1 : 2;
-    assembly.setAttribute(
-      "data-assembly-state",
-      ["spark", "connect", "operate"][chapter],
-    );
-  }
-  function finishAssembly() {
-    assemblyStarted = true;
-    assemblyPlaying = false;
-    setAssemblyProgress(1);
-  }
-  function startAssembly() {
-    if (assemblyStarted || paused || reducedPreference.matches) return;
-    assemblyStarted = true;
-    assemblyPlaying = true;
-    assemblyStartClock = clock;
-    setAssemblyProgress(0);
-  }
   function updateScrollState() {
     const vh = innerHeight;
     const top = window.scrollY;
     header.classList.toggle("scrolled", top > 50);
     progressBar.style.transform = `scaleX(${clamp(top / Math.max(1, document.documentElement.scrollHeight - vh))})`;
-    const rect = assembly?.getBoundingClientRect();
-    if (rect && rect.top < vh * 0.45 && rect.bottom > vh * 0.15)
-      startAssembly();
-    if (rect && assemblyPlaying && (rect.bottom < 0 || rect.top > vh))
-      finishAssembly();
     const m = manifestoSection.getBoundingClientRect();
     const stageTop = innerWidth <= 760 ? 68 : 72;
     const stageHeight = vh - stageTop;
@@ -774,14 +644,6 @@ export function initializeSite() {
         smooth(clamp(reveal * words.length - i)).toFixed(4),
       );
     });
-    technicalFigures.forEach((figure) => {
-      const r = figure.getBoundingClientRect();
-      const progress = clamp((vh - r.top) / (vh + r.height));
-      figure.style.setProperty(
-        "--spread",
-        paused ? 0 : Math.sin(progress * Math.PI).toFixed(3),
-      );
-    });
   }
   function schedule() {
     if (!disposed && !frameId && !document.hidden)
@@ -793,7 +655,6 @@ export function initializeSite() {
     const moving =
       !paused &&
       (heroIntro?.active ||
-        assemblyPlaying ||
         scenes.some(
           (scene) => scene.visible && scene.ctx && scene.type !== "manifesto",
         ));
@@ -805,16 +666,9 @@ export function initializeSite() {
     lastTime = now;
     if (dirty) updateScrollState();
     heroIntro?.update(now);
-    if (assemblyPlaying) {
-      setAssemblyProgress(
-        (clock - assemblyStartClock) / (innerWidth <= 760 ? 0.9 : 1.6),
-      );
-      if (assemblyProgress >= 1) assemblyPlaying = false;
-    }
     scenes.forEach((scene) => {
       if (!scene.visible && !dirty) return;
       if (scene.type === "hero") drawHero(scene);
-      else if (scene.type === "assembly") drawAssembly(scene);
       else drawStream(scene);
     });
     dirty = false;
@@ -827,7 +681,6 @@ export function initializeSite() {
   }
   function setPaused(value, persist = true) {
     if (value) heroIntro?.finish();
-    if (value) finishAssembly();
     paused = value;
     document.body.classList.toggle("motion-paused", value);
     motionButton.setAttribute("aria-pressed", String(value));
@@ -854,7 +707,6 @@ export function initializeSite() {
   }
   listen(motionButton, "click", () => setPaused(!paused));
   listen(reducedPreference, "change", (event) => {
-    if (event.matches) finishAssembly();
     if (!savedMotion) setPaused(event.matches, false);
   });
   listen(window, "scroll", invalidate, { passive: true });
@@ -873,7 +725,6 @@ export function initializeSite() {
   );
   listen(document, "visibilitychange", () => {
     if (document.hidden) {
-      finishAssembly();
       cancelAnimationFrame(frameId);
       frameId = 0;
       lastTime = 0;
@@ -915,23 +766,12 @@ export function initializeSite() {
       { threshold: 0.1 },
     );
     observers.push(revealObserver);
-    $$(".offer-copy, .company-statement, .delivery-grid article").forEach(
-      (el) => {
-        el.classList.add("js-reveal");
-        if (!paused) el.classList.add("is-pending");
-        revealObserver.observe(el);
-      },
-    );
+    $$(".company-statement").forEach((el) => {
+      el.classList.add("js-reveal");
+      if (!paused) el.classList.add("is-pending");
+      revealObserver.observe(el);
+    });
   }
-  listen(branchApp, "focusin", () => {
-    finishAssembly();
-    invalidate();
-  });
-  listen(branchApp, "pointerdown", () => {
-    finishAssembly();
-    invalidate();
-  });
-
   // Native dialogs supply focus containment and Escape handling.
   let dialogOpener = null;
   function openDialog(dialog) {
@@ -939,11 +779,6 @@ export function initializeSite() {
     dialogOpener = document.activeElement;
     dialog.showModal();
   }
-  $$("[data-dialog]").forEach((button) =>
-    listen(button, "click", () =>
-      openDialog(document.getElementById(button.dataset.dialog)),
-    ),
-  );
   $$(".site-dialog").forEach((dialog) => {
     listen($(".dialog-close", dialog), "click", () => dialog.close());
     listen(dialog, "click", (event) => {
@@ -1018,10 +853,7 @@ export function initializeSite() {
     frameId = 0;
     heroIntro?.finish();
     heroMotion?.dispose();
-    objectURLs.forEach((url) => URL.revokeObjectURL(url));
-    snapshots.forEach((html, element) => {
-      if (element) element.innerHTML = html;
-    });
+    manifesto.innerHTML = manifestoMarkup;
     document.body.classList.remove("motion-paused");
     manifestoSection.classList.remove("is-scroll-staged");
     document

@@ -6,7 +6,6 @@ import Manifesto from "./components/Manifesto";
 import {
   BusinessModel,
   Ventures,
-  Proof,
   Articles,
 } from "./components/CompanySections";
 import Company from "./components/Company";
@@ -43,7 +42,6 @@ export default function App() {
         <Manifesto />
         <BusinessModel />
         <Ventures />
-        <Proof />
         <Articles />
         <Company />
         <Contact />

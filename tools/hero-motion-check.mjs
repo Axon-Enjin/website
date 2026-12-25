@@ -27,7 +27,7 @@ try{
   await shot('desktop-moving.png');
   await evaluate('document.querySelector("#motion-toggle").click()');await sleep(180);const still=await evaluate('document.querySelector("#sculpture").toDataURL()'),frames=await evaluate('window.__heroGPUFrames');await sleep(300);
   check('Motion off freezes the hero and stops GPU work',still===await evaluate('document.querySelector("#sculpture").toDataURL()')&&frames===await evaluate('window.__heroGPUFrames'));
-  await evaluate('document.querySelector("#motion-toggle").click();document.querySelector("#modules").scrollIntoView({behavior:"instant"})');await sleep(250);const off=await evaluate('window.__heroGPUFrames');await sleep(300);
+  await evaluate('document.querySelector("#motion-toggle").click();document.querySelector("#company").scrollIntoView({behavior:"instant"})');await sleep(250);const off=await evaluate('window.__heroGPUFrames');await sleep(300);
   check('Offscreen hero stops GPU work',off===await evaluate('window.__heroGPUFrames'));
   await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await evaluate('scrollTo({top:0,behavior:"instant"})');await sleep(650);
   const mobile=await evaluate('window.__heroGPUFrames');await sleep(250);check('Mobile artwork animates with the correct crop',await evaluate(`window.__heroGPUFrames>${mobile}&&document.querySelector('.hero-art').getBoundingClientRect().top===400`));await shot('mobile.png');

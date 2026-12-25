@@ -21,3 +21,6 @@ jobs:
       - run: npm run format:check
       - run: npm run build
       - run: npm run test:perf
+      - run: npm run blog:check
+      - run: npm run cms:check
+      - run: npm run stories:check

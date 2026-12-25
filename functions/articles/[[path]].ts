@@ -1,51 +1,59 @@
 import { bootstrap } from "../_lib/bootstrap";
 import { getArticleBySlug, listPublished } from "../_lib/db";
-import { html } from "../_lib/http";
-import { renderArticleIndex, renderArticlePage } from "../_lib/render";
-import type { BoundEnv, Env } from "../_lib/types";
+import { EDGE_CACHE, edgeCached, html } from "../_lib/http";
+import { renderArticleIndex, renderArticlePage, renderFeed, renderNotFound } from "../_lib/render";
+import type { BoundEnv, Context } from "../_lib/types";
 
+// Short-lived so browsers do not keep an old rename after a slug is reverted.
 function redirect(origin: string, path: string) {
-  return new Response(null, { status: 301, headers: { location: new URL(path, origin).toString() } });
+  return new Response(null, {
+    status: 301,
+    headers: { location: new URL(path, origin).toString(), "cache-control": "public, max-age=300" },
+  });
 }
 
-export const onRequest = async (context: { request: Request; env: Env }) => {
-  const url = new URL(context.request.url);
-  if (context.request.method !== "GET" && context.request.method !== "HEAD") {
-    return new Response("Method not allowed", { status: 405 });
+async function respond(url: URL, env: BoundEnv) {
+  const path = url.pathname.replace(/\/+$/, "");
+  if (path === "/articles" || path === "/articles/index.html") return html(renderArticleIndex(await listPublished(env)));
+  if (path === "/articles/feed.xml") {
+    return new Response(renderFeed(await listPublished(env)), {
+      headers: { "content-type": "application/rss+xml; charset=utf-8", "cache-control": EDGE_CACHE },
+    });
+  }
+
+  let slug = "";
+  try {
+    slug = decodeURIComponent(path.slice("/articles/".length));
+  } catch {
+    return html(renderNotFound(), 404);
+  }
+  const article = await getArticleBySlug(env, slug);
+  if (article?.status === "published") return html(renderArticlePage(article));
+
+  const file = slug.endsWith(".html") ? slug : `${slug}.html`;
+  if (file !== slug && (await getArticleBySlug(env, file))?.status === "published") {
+    return redirect(url.origin, `/articles/${file}`);
+  }
+  const moved = await env.DB.prepare("SELECT to_path FROM redirects WHERE from_path = ?")
+    .bind(`/articles/${file}`)
+    .first<{ to_path: string }>();
+  return moved ? redirect(url.origin, moved.to_path) : html(renderNotFound(), 404);
+}
+
+export const onRequest = async (context: Context) => {
+  const { request, env } = context;
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return new Response("Method not allowed", { status: 405, headers: { allow: "GET, HEAD" } });
   }
   try {
-    if (!context.env.DB) return context.env.ASSETS.fetch(context.request);
-    const env = context.env as BoundEnv;
-    await bootstrap(env);
-    const exact = await env.DB.prepare("SELECT to_path FROM redirects WHERE from_path = ?")
-      .bind(url.pathname)
-      .first<{ to_path: string }>();
-    if (exact) return redirect(url.origin, exact.to_path);
-
-    const path = url.pathname.replace(/\/+$/, "") || "/articles";
-    if (path === "/articles") {
-      const published = await listPublished(env);
-      if (!published.length) return context.env.ASSETS.fetch(context.request);
-      const response = html(renderArticleIndex(published));
-      if (context.request.method === "HEAD") return new Response(null, { status: 200, headers: response.headers });
-      return response;
-    }
-
-    const slug = decodeURIComponent(path.slice("/articles/".length));
-    if (!slug || slug === "index.html") {
-      const published = await listPublished(env);
-      if (!published.length) return context.env.ASSETS.fetch(context.request);
-      return html(renderArticleIndex(published));
-    }
-    const article = await getArticleBySlug(env, slug);
-    if (article?.status === "published") return html(renderArticlePage(article, url.origin));
-    if (article) return new Response("Not found", { status: 404 });
-    if (!slug.endsWith(".html")) {
-      const withExtension = await getArticleBySlug(env, `${slug}.html`);
-      if (withExtension?.status === "published") return redirect(url.origin, `/articles/${withExtension.slug}`);
-    }
+    if (!(await bootstrap(env))) return env.ASSETS.fetch(request);
+    return await edgeCached(context, () => respond(new URL(request.url), env as BoundEnv));
   } catch (error) {
+    // The static copies may include articles that were since edited or deleted.
     console.error(error);
+    return new Response("The articles are temporarily unavailable. Please try again shortly.", {
+      status: 503,
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "retry-after": "30" },
+    });
   }
-  return context.env.ASSETS.fetch(context.request);
 };

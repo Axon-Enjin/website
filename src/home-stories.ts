@@ -53,8 +53,9 @@ function fetchHomeStories() {
   if (!pending) {
     pending = fetch("/api/public/stories")
       .then((response) => (response.ok ? response.json() : null))
-      .then((data: { stories?: HomeStory[] } | null) =>
-        data?.stories?.length ? data.stories : null,
+      .then(
+        (data: { stories?: HomeStory[] | null } | null) =>
+          data?.stories ?? null,
       )
       .catch(() => null);
   }

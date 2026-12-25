@@ -13,6 +13,7 @@
     "preview": "vite preview --host 127.0.0.1 --port 4174",
     "pages:dev": "wrangler pages dev dist --ip 127.0.0.1 --port 8788 --d1=DB --r2=MEDIA",
     "blog:check": "node tools/blog-check.mjs",
+    "cms:check": "node tools/cms-check.mjs",
     "cards:build": "node tools/build-story-cards.mjs",
     "stories:check": "node tools/stories-check.mjs",
     "test:perf": "node tools/perf-smoke.mjs",

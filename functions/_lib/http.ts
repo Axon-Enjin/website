@@ -1,24 +1,51 @@
-import type { BoundEnv } from "./types";
+import { timingSafeEqual } from "./auth";
+import type { BoundEnv, Context } from "./types";
+
+// Static files get the same policy from public headers written by tools/prerender.mjs.
+export const CSP =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+
+const HTML_HEADERS = {
+  "content-type": "text/html; charset=utf-8",
+  "content-security-policy": CSP,
+  "x-frame-options": "DENY",
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "strict-origin-when-cross-origin",
+};
+
+// Browsers revalidate; the edge may serve a copy for a minute.
+export const EDGE_CACHE = "public, max-age=0, s-maxage=60";
 
 export type SessionUser = { id: string; email: string; name: string; csrf: string };
 
 export function json(data: unknown, status = 200, extra: HeadersInit = {}) {
   const headers = new Headers(extra);
   headers.set("content-type", "application/json; charset=utf-8");
-  headers.set("cache-control", "no-store");
+  if (!headers.has("cache-control")) headers.set("cache-control", "no-store");
   headers.set("x-content-type-options", "nosniff");
   return new Response(JSON.stringify(data), { status, headers });
 }
 
-export function html(body: string, status = 200) {
-  return new Response(body, {
-    status,
-    headers: {
-      "content-type": "text/html; charset=utf-8",
-      "cache-control": "public, max-age=60",
-      "x-content-type-options": "nosniff",
-    },
-  });
+export function html(body: string, status = 200, cacheControl = status === 200 ? EDGE_CACHE : "no-store") {
+  return new Response(body, { status, headers: { ...HTML_HEADERS, "cache-control": cacheControl } });
+}
+
+/** Serves GET and HEAD through the edge cache. Only 200 responses are stored. */
+export async function edgeCached(context: Context, render: () => Promise<Response>) {
+  const { request } = context;
+  const cache = (globalThis as { caches?: { default?: Cache } }).caches?.default;
+  const url = new URL(request.url);
+  const key = new Request(url.origin + url.pathname);
+  let response = await cache?.match(key);
+  if (!response) {
+    response = await render();
+    if (cache && response.status === 200 && response.headers.get("cache-control") === EDGE_CACHE) {
+      const stored = cache.put(key, response.clone()).catch((error) => console.error(error));
+      if (context.waitUntil) context.waitUntil(stored);
+      else await stored;
+    }
+  }
+  return request.method === "HEAD" ? new Response(null, response) : response;
 }
 
 export function readCookie(request: Request, name: string) {
@@ -51,15 +78,6 @@ export async function requireUser(request: Request, env: BoundEnv) {
     .first<{ csrf: string; expires_at: number; id: string; email: string; name: string }>();
   if (!row || row.expires_at < Date.now()) return null;
   return { id: row.id, email: row.email, name: row.name, csrf: row.csrf } satisfies SessionUser;
-}
-
-function timingSafeEqual(left: string, right: string) {
-  const a = new TextEncoder().encode(left);
-  const b = new TextEncoder().encode(right);
-  let mismatch = a.length === b.length ? 0 : 1;
-  const length = Math.max(a.length, b.length);
-  for (let index = 0; index < length; index += 1) mismatch |= (a[index] ?? 0) ^ (b[index] ?? 0);
-  return mismatch === 0;
 }
 
 export function csrfOk(request: Request, user: SessionUser) {

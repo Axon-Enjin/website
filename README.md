@@ -13,7 +13,7 @@ npm run dev
 
 Open **http://127.0.0.1:5173/**. The site uses React, TypeScript and Vite with local CSS, fonts and artwork. Tailwind's runtime CDN is no longer needed.
 
-`npm run build` typechecks, bundles and pre-renders the full homepage into `dist/`. `npm run preview` serves that production output at **http://127.0.0.1:4174/**. The pre-rendered page remains readable without JavaScript. Existing article, preview and design-reference URLs are copied into the static output.
+`npm run build` typechecks, bundles and pre-renders the full homepage into `dist/`. `npm run preview` serves that production output at **http://127.0.0.1:4174/**. The pre-rendered page remains readable without JavaScript. Article and preview URLs are copied into the static output; `docs/` is not published.
 
 Article pages use the homepage's local DM Sans and Instrument Serif fonts, geometric wordmark, header, footer, and coordinate-edge treatment. `assets/articles.css` adds the shared reading layout for `/articles/`, all published posts, and `articles/_template.html`. Article navigation stays visible in a second row on phones. These static routes do not require Tailwind, external font services, or JavaScript.
 
@@ -21,7 +21,7 @@ For Cloudflare Pages, use build command **`npm run build`**, output directory **
 
 ## Articles admin
 
-Founders publish articles at `/admin`. The public pages stay the current article design. Drafts, images, and video live in Cloudflare: D1 database `axon-articles` and R2 bucket `axon-media`. Pages Functions in `functions/` serve the admin API, `/articles/`, `/media/`, and the sitemap. Without those bindings, `/articles/` falls back to the static HTML and `/admin` returns an unavailable message.
+Founders publish articles at `/admin`. The public pages stay the current article design. Drafts, images, and video live in Cloudflare: D1 database `axon-articles` and R2 bucket `axon-media`. Pages Functions in `functions/` serve the admin API, `/articles/`, `/media/`, and the sitemap. Until the database is set up, `/articles/` serves the static HTML. After that the CMS owns every article URL: unpublished and deleted articles return 404. Public pages may stay in the edge cache for up to a minute after a change.
 
 `wrangler.jsonc` declares the production D1 database `axon-articles` (`DB`) and R2 bucket `axon-media` (`MEDIA`). Cloudflare Pages treats this file as the source of truth, so bindings added only in the dashboard are dropped on the next deploy. Local `npm run pages:dev` keeps its own local D1 and R2 state.
 
@@ -33,7 +33,7 @@ npm run build
 npm run pages:dev
 ```
 
-Open **http://127.0.0.1:8788/admin**. The first request creates four founder sign-ins that share `FOUNDER_PASSWORD`. Default addresses are `jerico@axonenjin.com`, `aidan@axonenjin.com`, `rhandie@axonenjin.com`, and `gerald@axonenjin.com`. Change `FOUNDER_ACCOUNTS` in `.dev.vars` before that first request if those addresses should be different. The public contact inbox stays `axonenjin@gmail.com`.
+Open **http://127.0.0.1:8788/admin**. The first request creates four founder sign-ins that share `FOUNDER_PASSWORD`. Each founder should then set their own password under **Account**. Default addresses are `jerico@axonenjin.com`, `aidan@axonenjin.com`, `rhandie@axonenjin.com`, and `gerald@axonenjin.com`. Change `FOUNDER_ACCOUNTS` in `.dev.vars` before that first request if those addresses should be different. The public contact inbox stays `axonenjin@gmail.com`.
 
 Before production:
 
@@ -42,34 +42,28 @@ Before production:
 3. Apply `schema.sql` to the remote D1, or let the first request create the tables and seed the five current articles.
 4. Set the Pages secret `FOUNDER_PASSWORD` before that first request. Set `FOUNDER_ACCOUNTS` first if the sign-in addresses should differ from the defaults.
 
-`npm run blog:check` checks validation, rendering, and the schema copy.
+`npm run blog:check` checks validation, rendering, and the schema copy. `npm run cms:check` runs the real request handlers against in-memory SQLite: sign-in, saving, redirects, restores, deletion and media. When you change the schema, edit `schema.sql` and `functions/_lib/schema.ts` together and raise `SCHEMA_VERSION`.
+
+`_headers` sets the security headers and long-lived caching for static files. The build fills in its Content-Security-Policy from `functions/_lib/http.ts`, so inline scripts and `onclick` attributes are blocked unless the build hashes them.
 
 ## Interactions
 
-- A first-visit intro traces the hero's nerve artwork, then reveals the live heading and controls. It plays once per session; `?intro=1` replays it while respecting Motion off and reduced motion. Skip, scroll and keyboard input finish it immediately.
-- After the intro, the hero's three nerve clusters sway independently using a small GPU deformation pass driven by the existing scheduler. Text and controls stay fixed. Motion off, reduced motion and unavailable WebGL retain the original static artwork; offscreen rendering sleeps.
-- The quieter sections use the selected Coordinate edges treatment: faint construction lines and sparse dots confined to the outer gutters, with soft blue lighting behind the content. It adds no animation or filters.
-- The next section morphs the signal into the product window in place, within normal vertical page flow. Its nerve artwork spans the viewport outside the app's clipping area. The bottom label and chapter timeline have been removed.
-- One shared animation scheduler sleeps when the artwork is offscreen or the document is hidden.
-- Inventory, People and Reports switch within the shared app frame. The branch filter changes the illustrative table.
-- All seven modules have details. The stock-transfer example validates branches and quantities and only previews the move. Accounting explains its limited scope.
-- The manifesto pins in the viewport, starting with only Technology visible. Scrolling reveals the remaining words and traces the nerves, then releases the scene. Scrolling backward reverses it. Motion off and reduced motion show the complete composition in normal flow.
-- The contact canopy overlaps the preceding section with room around its content. Cached artwork bends with flowing ripples and light pulses, with a reduced work budget on mobile. The contact form and footer have additional spacing, and the footer uses a real full-width border without horizontal overflow.
-- Technical illustration layers spread subtly with scrolling. The global Motion on/off control persists its preference, and reduced motion is respected by default. Numbered brand breadcrumbs have been removed throughout the homepage.
-- Product and module tabs support arrow keys, Home and End. Cmd/Ctrl+K opens quick navigation. Escape closes dialogs and mobile navigation.
-- Buying information and secondary venture collaboration have accessible dialogs.
+- The intro traces the hero's nerve artwork, then reveals the live heading and controls. It plays on each load of the top of the page. Skip, scroll and keyboard input finish it immediately; deep links, Motion off and reduced motion bypass it.
+- After the intro, the hero's nerve clusters sway using a small GPU pass. Without WebGL the static artwork remains.
+- The manifesto pins in the viewport while scrolling reveals its words, and reverses when scrolling back.
+- The contact canopy bends with light pulses, with less work on mobile.
+- One shared animation scheduler sleeps when the artwork is offscreen or the document is hidden. The Motion on/off control persists its preference.
+- Cmd/Ctrl+K opens quick navigation. Escape closes dialogs and mobile navigation.
 
-## Inquiry delivery
+## Contact
 
-No verified inbox or submission endpoint was supplied. The form validates fields and prepares a copyable/downloadable inquiry locally. It explicitly says nothing was sent; it makes no network request and does not store form contents. A real delivery endpoint is the remaining integration. Native forms use dialog submission mode so a script failure cannot send personal details into the static server's query string.
-
-Product interfaces and data are illustrative. The working-session image was generated with the built-in image generation tool; it is not a photograph of the actual team. No personal names or job titles are published.
+There is no contact form. The contact section opens a Gmail draft or a `mailto:` link to the public inbox.
 
 ## Files and verification
 
 - `src/components/`: React sections, header, footer, icons and dialogs. Authored DOM-controller regions have explicit boundaries so animation/tab updates do not conflict with React-owned children.
 - `src/runtime/site.js`, `src/runtime/hero-intro.js`: shared motion and interaction controllers, initialized through a layout effect with cleanup for listeners, observers, timers and animation frames. React Strict Mode is enabled in development.
-- `assets/site.css`, `assets/fidelity.css`, `assets/hero.css`, `assets/assembly.css`: preserved visual styling, bundled by Vite.
+- `assets/site.css`, `assets/fidelity.css`, `assets/hero.css`: preserved visual styling, bundled by Vite.
 - `tools/prerender.mjs`: emits the static homepage after the Vite client and server-render builds.
 - `assets/axon-mark.svg`: geometric reconstruction of the selected identity concept. DM Sans 800 approximates the selected bold wordmark; it is not a claim of an exact custom font master.
 - `assets/fonts/`: self-hosted DM Sans variable and Instrument Serif italic, with their OFL licenses.
@@ -77,7 +71,7 @@ Product interfaces and data are illustrative. The working-session image was gene
 - `docs/design-concepts/living-network/iteration-02/`: latest section-by-section fidelity audit, mock/before/current comparison viewer, reference-size captures, and the expanded 34-check browser report. The earlier captures are retained for comparison.
 - `tools/website-check.mjs`: dependency-free CDP integration checks. Start `npm run preview` and an isolated Chromium with `--headless=new --remote-debugging-port=9449 --user-data-dir=<temporary-profile>`, set `AXON_QA_URL=http://127.0.0.1:4174/`, then run `node tools/website-check.mjs`. It closes that isolated browser when done. Do not point it at your personal browsing profile.
 - `tools/perf-smoke.mjs`: dependency-free checks of the shared scheduler, cached canvas paths, pause state, visibility and offscreen behavior.
-- `tools/intro-check.mjs` and `tools/assembly-check.mjs`: focused browser checks using the same isolated Chromium setup. Latest results: 21 intro checks, 13 assembly checks and 34 page checks passed. `implementation/current-validation.json` under the Living network design directory records the reports.
+- `tools/intro-check.mjs`, `tools/manifesto-check.mjs`, `tools/contact-check.mjs` and `tools/hero-motion-check.mjs`: focused browser checks using the same isolated Chromium setup. The hero check needs WebGL.
 
 For reference-size comparison captures, set `AXON_QA_WIDTH=1672`, `AXON_QA_HEIGHT=941` and `AXON_QA_OUTPUT=../docs/design-concepts/living-network/iteration-02/after/` before running the browser check. Output paths are relative to the check script's directory.
 
