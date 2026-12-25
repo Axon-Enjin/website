@@ -706,6 +706,13 @@ export function initializeSite() {
     invalidate();
   }
   listen(motionButton, "click", () => setPaused(!paused));
+  // Smooth scrolling during load makes iOS Safari overshoot linked sections.
+  listen(
+    document,
+    "click",
+    () => document.documentElement.classList.toggle("smooth-scroll", !paused),
+    { capture: true },
+  );
   listen(reducedPreference, "change", (event) => {
     if (!savedMotion) setPaused(event.matches, false);
   });

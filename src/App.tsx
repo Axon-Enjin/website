@@ -19,8 +19,12 @@ import { initializeSite } from "./runtime/site.js";
 export default function App() {
   useLayoutEffect(() => {
     const cleanup = initializeSite();
-    // Development has no pre-rendered anchors until React mounts.
-    if (location.hash && scrollY < 1) {
+    // Setup changes the page height, so a followed link has to be aligned again.
+    // Reloads and back/forward keep the position the browser restores.
+    const [entry] = performance.getEntriesByType(
+      "navigation",
+    ) as PerformanceNavigationTiming[];
+    if (location.hash && (scrollY < 1 || entry?.type === "navigate")) {
       let id = location.hash.slice(1);
       try {
         id = decodeURIComponent(id);
