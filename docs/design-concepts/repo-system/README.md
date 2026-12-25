@@ -1,5 +1,7 @@
 # Axon Enjin: mockups within the existing design system
 
+> **Archived.** A record of earlier design work, kept for reference. Current rules: [DESIGN.md](../../../DESIGN.md) and [docs/grounding](../../../docs/grounding/).
+
 Six exploratory desktop section mockups created with Impeccable's simplification and visual-reference guidance and the built-in image generation tool. This set supersedes the earlier light-direction concepts for the current discussion. It does not replace the website or amend company doctrine.
 
 A separate [interactive motion preview](../../../preview/index.html) now implements this direction. Serve the repository locally and open `/preview/`; see [preview instructions](../../../preview/README.md). The original homepage remains separate.
@@ -17,10 +19,10 @@ A separate [interactive motion preview](../../../preview/index.html) now impleme
 
 ## Source authority
 
-- [PROMPT.md](../../../PROMPT.md): brand palette, typography, node/connection motif and technical constraints.
+- `PROMPT.md` (since removed): brand palette, typography, node/connection motif and technical constraints.
 - [index.html](../../../index.html): current implementation, wordmark treatment, pill controls, rounded navy surfaces, cyan line icons and actual spacing/typographic character.
 - [Current-site capture](current-site.png): rendered module section used as the reference image for every initial generation. The capture hides the loading overlays and reveals existing section content at runtime; it does not change the source site.
-- [Website contract](../../grounding/WEBSITE-CONTRACT.md), [commercial model](../../grounding/COMMERCIAL-MODEL-V2.md), [module catalog](../../grounding/MODULE-CATALOG.md), [sitemap](../../grounding/SITEMAP.md) and [brand voice](../../grounding/BRAND-VOICE.md): product name, primary buyer, offer hierarchy, scope, team and public-copy constraints. Retired documents are not source authority.
+- [Website contract](../../grounding/WEBSITE-CONTRACT.md), commercial model and module catalog (since removed), [sitemap](../../grounding/SITEMAP.md) and [brand voice](../../grounding/BRAND-VOICE.md): product name, primary buyer, offer hierarchy, scope, team and public-copy constraints. Retired documents are not source authority.
 
 ## Inherited system
 

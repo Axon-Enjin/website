@@ -6,7 +6,7 @@ Axon Enjin is the **company**: an operating company and studio in Metro Manila, 
 
 **Axlefield** is an Axon Enjin **product** (planned host: https://axlefield.axonenjin.com/). That origin is **not shipped yet**. Do not treat it as a live store.
 
-Ventures are secondary (Collaborate). Ventures get their own names; do not invent named ventures.
+**Vaelryn** is a second product initiative: verification and ranking infrastructure. Service agencies are planned, not live. Do not invent other ventures.
 
 Public writing: https://axonenjin.com/articles/ — constraint, artifact, lesson. Hackathons are supporting detail, not the company headline.
 
@@ -18,10 +18,7 @@ Public writing: https://axonenjin.com/articles/ — constraint, artifact, lesson
 - [Full Cup Café](https://axonenjin.com/articles/full-cup.html): Shipping for our own campus: Full Cup Café and the PUPreneurship Philanthropic Institution Award.
 - [StellarPH PH100](https://axonenjin.com/articles/ph100.html): From PUP Sta. Mesa to the PH100: Carlos Jerico Dela Torre and Rhandie Sales Jr. named among the 100 brightest minds under 30.
 
-## Canonical docs (company)
+## Feeds
 
-- /docs/grounding/COMMERCIAL-MODEL-V2.md
-- /docs/grounding/WEBSITE-CONTRACT.md
-- /docs/grounding/SITEMAP.md
-
-Company OS (private): https://github.com/Axon-Enjin/company-docs
+- https://axonenjin.com/articles/feed.xml
+- https://axonenjin.com/sitemap.xml

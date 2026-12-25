@@ -1,5 +1,7 @@
 # Axon Enjin: logo and wordmark rework
 
+> **Archived.** A record of earlier design work, kept for reference. Current rules: [DESIGN.md](../../../DESIGN.md) and [docs/grounding](../../../docs/grounding/).
+
 Image concepts created with the built-in image generation tool using the brandkit skill. The user selected **01-geometric-exploration.png**: the angular cobalt A/junction symbol with the bold uppercase AXON ENJIN wordmark. The homepage now implements this direction using a reconstructed SVG mark and bold DM Sans lettering. Existing generated section images retain the older wordmark for provenance; they do not override the user's later selection.
 
 - [Selected geometric identity](01-geometric-exploration.png): user-confirmed direction. Bold, natural-width uppercase wordmark with an angular A/junction symbol; cobalt/white primary lockup, monochrome and reverse applications. Preserve its geometry, proportions and lettering character when developing production assets.

@@ -1,5 +1,7 @@
 # Axon Enjin: startup direction concepts
 
+> **Archived.** A record of earlier design work, kept for reference. Current rules: [DESIGN.md](../../../DESIGN.md) and [docs/grounding](../../../docs/grounding/).
+
 Exploratory images generated with the built-in image generation tool. These are proposed visual directions, not implemented website screens or a complete homepage. Product UI, sample data, geometric mark, and working-session photography are illustrative. Replace with verified product screens, approved brand assets, and real team imagery before publication.
 
 ## Images and prompt direction

@@ -1,5 +1,7 @@
 # Axon Enjin: Clear signal
 
+> **Archived.** A record of earlier design work, kept for reference. Current rules: [DESIGN.md](../../../DESIGN.md) and [docs/grounding](../../../docs/grounding/).
+
 Three proposed desktop section mockups, generated with the built-in image generation tool. Open [the review gallery](index.html) or inspect the images directly.
 
 - [Hero](01-hero.png): broad sentence-case statement above one readable stock view.
@@ -22,4 +24,4 @@ The generated headings are heavier than intended. Use a medium display weight an
 
 Stock quantities and interfaces are illustrative sample data, not customer evidence or verified shipped screens. Inventory is expanded here; an Accounting state must explain management books and export/sync to the customer's registered CAS, without claiming to replace BIR invoicing. Public pricing remains quotation-only. Contact is proposed UI: its submission destination and behavior are not implemented by these images. Custom software defaults to build plus 12 months of maintenance, with the client owning the app and Axon retaining reusable libraries; the compact offer labels do not replace those details.
 
-Content follows `docs/grounding/WEBSITE-CONTRACT.md`, `COMMERCIAL-MODEL-V2.md` and `SITEMAP.md`. Exact prompts and reference roles are recorded in [prompts.json](prompts.json). Hero was generated first; the other two used it as a visual-system reference. No application code was changed in this pass.
+Content follows `docs/grounding/WEBSITE-CONTRACT.md`, `COMMERCIAL-MODEL-V2.md` (since removed) and `SITEMAP.md`. Exact prompts and reference roles are recorded in [prompts.json](prompts.json). Hero was generated first; the other two used it as a visual-system reference. No application code was changed in this pass.

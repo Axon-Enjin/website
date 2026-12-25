@@ -1,26 +1,11 @@
 # Axon Enjin — Website documentation
 
-**Strategy and company operating system live in the private repo:**
-[Axon-Enjin/company-docs](https://github.com/Axon-Enjin/company-docs)
-
-This folder is **not** a second source of truth for company doctrine.
-
-## What lives here
+Company strategy lives in the private [company-docs](https://github.com/Axon-Enjin/company-docs) repo. This folder covers the website only, and is not published on the site.
 
 | Path | Role |
 | ----- | ----- |
-| [`grounding/`](grounding/) | **Read-only mirror** of company-docs `website-grounding/` **company_mirror** files |
-| [`internal/`](internal/) | Craft notes (genesis engine). Not public doctrine. |
+| [`grounding/`](grounding/) | Rules and facts for the site's copy. Start with [`WEBSITE-CONTRACT.md`](grounding/WEBSITE-CONTRACT.md). |
+| [`design-concepts/`](design-concepts/) | Archive of design mockups and test captures. A record of past decisions, not current instructions. |
+| [`internal/`](internal/) | Archived craft notes from an earlier homepage |
 
-This host **does not sell**. Product GTM is not mirrored here.
-
-## For website copy and IA
-
-1. [`grounding/WEBSITE-CONTRACT.md`](grounding/WEBSITE-CONTRACT.md)
-2. [`grounding/COMMERCIAL-MODEL-V2.md`](grounding/COMMERCIAL-MODEL-V2.md)
-3. [`grounding/SITEMAP.md`](grounding/SITEMAP.md)
-4. [`grounding/BRAND-VOICE.md`](grounding/BRAND-VOICE.md)
-
-## Sync
-
-Grounding files are updated via PR from `company-docs` (workflow `sync-website-grounding`). Product-only files are excluded. Do not invent doctrine in this repo.
+Also see [`README.md`](../README.md) to run and deploy the site, [`DESIGN.md`](../DESIGN.md) for the current design, [`PRODUCT.md`](../PRODUCT.md) for product facts and [`NARRATIVE.md`](../NARRATIVE.md) for the live homepage copy.

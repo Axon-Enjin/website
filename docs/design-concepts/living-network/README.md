@@ -1,5 +1,7 @@
 # Axon Enjin: Living network
 
+> **Archived.** A record of earlier design work, kept for reference. Current rules: [DESIGN.md](../../../DESIGN.md) and [docs/grounding](../../../docs/grounding/).
+
 Eight separate horizontal desktop mockups, created with the built-in image generation tool. Open [the review gallery](index.html) and use its section buttons or arrow keys. Each image also opens at full size.
 
 This direction follows the user's clarified brand concept: **Axon carries the signal, like nerves; Enjin is where people connect through technology.** It restores Axon's black and blue palette and adapts the sculpture-to-interface narrative in [Forma](https://forma-ai.aura.build/). It supersedes Clear signal's white direction. The actual [homepage](../../../index.html) now implements it; [iteration 02](iteration-02/index.html) compares each mock with the previous and current builds. Company doctrine is unchanged.
@@ -40,7 +42,7 @@ These images are resting states and motion references. They do **not** implement
 
 ## Content and review notes
 
-Content authority remains [Website Contract](../../grounding/WEBSITE-CONTRACT.md), [Commercial Model v2](../../grounding/COMMERCIAL-MODEL-V2.md), and [Sitemap](../../grounding/SITEMAP.md). The Operating Layer is the product; custom software is a separate offer. Public pricing is quotation-only. Custom software defaults to build plus 12 months maintenance, with client ownership of the app and Axon retaining reusable libraries. Accounting means management books and export/sync to the customer's registered CAS, not a replacement for BIR invoicing.
+Content authority remains [Website Contract](../../grounding/WEBSITE-CONTRACT.md), Commercial Model v2 (since removed), and [Sitemap](../../grounding/SITEMAP.md). The Operating Layer is the product; custom software is a separate offer. Public pricing is quotation-only. Custom software defaults to build plus 12 months maintenance, with client ownership of the app and Axon retaining reusable libraries. Accounting means management books and export/sync to the customer's registered CAS, not a replacement for BIR invoicing.
 
 Product screens, unit quantities, technical figures and working-session imagery are illustrative. No customer evidence or production capability is established by the images. Contact delivery and its destination remain unimplemented. Detailed module descriptions, buying guidance and legal destinations must remain accessible in a real implementation.
 
