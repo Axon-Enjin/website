@@ -434,7 +434,7 @@
   }
   .business-sequence {
     gap: 9px;
-    font-size: 11px;
+    font-size: 12px;
     flex-wrap: wrap;
     margin-top: 14px;
   }
@@ -457,9 +457,6 @@
   }
   .project-sculpture-view svg {
     max-height: 430px;
-  }
-  .project-sculpture-view > span {
-    font-size: 11px;
   }
 
   .article-grid {
@@ -689,6 +686,8 @@
   color: #d8eaff;
 }
 .contact-address a {
+  display: inline-block;
+  padding-block: 10px;
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
